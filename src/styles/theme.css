@@ -1,0 +1,102 @@
+/*
+ * Design values. The only file that may hold raw colours, sizes, radii and durations
+ * (tests/theme-rules.test.ts T1). Everything else reads these custom properties.
+ */
+:root {
+	color-scheme: light dark;
+	--color-bg: #f7f7f5;
+	--color-surface: #ffffff;
+	--color-soft: #efeeea;
+	--color-text: #1f2328;
+	--color-text-sub: #4b525b;
+	--color-line: #dedcd6;
+	/* Outlines and state marks of controls: 3:1 on every surface (WCAG 1.4.11). */
+	--color-control-border: #767676;
+	--color-primary: #2f5fb3;
+	--color-primary-strong: #234a8f;
+	--color-on-primary: #ffffff;
+	--color-error: #b42318;
+	/* Dims the page behind a dialog; mixed with transparency where used. */
+	--color-scrim: #1f2328;
+
+	--font-sans: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+	--font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+	/* Type scale. Nothing smaller than --text-caption. */
+	--text-caption: 13px;
+	--text-small: 14px;
+	--text-body: 16px;
+	--text-lead: 18px;
+	--text-title: 24px;
+	--leading-body: 1.6;
+	--leading-heading: 1.3;
+
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-6: 24px;
+	--space-8: 32px;
+
+	--radius-card: 12px;
+	--radius-control: 8px;
+	--radius-pill: 999px;
+	--line-width: 1px;
+	--focus-width: 2px;
+	--shadow-raised: 0 1px 2px rgb(31 35 40 / 12%);
+	--shadow-overlay: 0 8px 32px rgb(31 35 40 / 24%);
+
+	/* Tap targets: 48px for touch, never under 44px. A mouse gets smaller ones (below). */
+	--target: 48px;
+	--target-min: 44px;
+	/* Widest text column, and the space between it and the screen edge. */
+	--measure: 40em;
+	--gutter: 16px;
+
+	--motion-short: 150ms;
+	--motion-medium: 250ms;
+	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/*
+ * Mouse or trackpad only (it can hover, it is precise, and no touch screen is attached):
+ * a finger-sized 48px control looks bloated on a desk, and a cursor does not miss at 40px.
+ * WCAG 2.5.8 puts the floor at 24px. Touch laptops keep the touch sizes.
+ */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+	:root {
+		--target: 40px;
+		--target-min: 24px;
+	}
+}
+
+/* Wider screens: more room around the column, so the text does not run against the edge. */
+@media (min-width: 48em) {
+	:root {
+		--gutter: 32px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--motion-short: 0ms;
+		--motion-medium: 0ms;
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--color-bg: #16181c;
+		--color-surface: #1f2228;
+		--color-soft: #272b32;
+		--color-text: #eceef1;
+		--color-text-sub: #b9c0c9;
+		--color-line: #343a43;
+		--color-control-border: #8b939e;
+		--color-primary: #8db4f5;
+		--color-primary-strong: #b3cdf9;
+		--color-on-primary: #16181c;
+		--color-error: #f59a90;
+		--color-scrim: #000000;
+	}
+}
