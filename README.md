@@ -6,9 +6,24 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[![The design system gallery of app-template](docs/images/gallery.png)](pages/dev/gallery.dev.tsx)
-
 > A Cloudflare Workers starter where the quality bar is already in CI.
+
+Write a component the way the rules forbid, and the build says so before review does:
+
+```tsx
+import { useEffect as onMount } from "react";
+
+const DemoPage = () => {
+	onMount(() => {}, []);
+	return <p style={{ color: "red" }}>Hi</p>;
+};
+```
+
+```console
+$ bun run check
+  x app(no-use-effect): Avoid useEffect: derive the value while rendering, act in the event handler, load data in the page loader, or use a @mantine/hooks hook. If none fits, disable this line with `-- <reason>`.
+  x app(no-inline-style): Put this style in the component's CSS module, using theme.css values.
+```
 
 ## Quick Start
 
@@ -16,7 +31,7 @@
 bunx degit paveg/app-template my-app
 ```
 
-Then follow [Setup](#setup). The page above is `/dev/gallery`, the design system in dev.
+Then follow [Setup](#setup).
 
 ## Features
 
