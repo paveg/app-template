@@ -52,7 +52,7 @@ CI runs all of them; `ci-passed` is the required check.
 
 Theme rules (`tests/theme-rules.test.ts`): colours, lengths and durations come only from
 `theme.css` custom properties (no fallbacks), font sizes from the type scale, heights from
-`--target`, the scale keeps text at 13px or more and targets at 48px, and pages draw no surfaces
+`--target`, the scale keeps text at 13px or more and touch targets at 48px (40px for a mouse only), and pages draw no surfaces
 of their own.
 
 ## Docs

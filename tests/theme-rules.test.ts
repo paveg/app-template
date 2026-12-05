@@ -32,13 +32,13 @@ const parse = (file: string, css: string): Array<Declaration> => {
 const declarations = (file: string) => parse(file, read(file));
 
 const theme = read(join("src", "styles", "theme.css"));
-/** Custom properties theme.css defines, with their (first) values. */
-const themeValues = new Map(
-	[...theme.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name = "", value = ""]) => [
-		name,
-		value.trim(),
-	]),
+const definitions = [...theme.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(
+	([, name = "", value = ""]) => [name, value.trim()] as const,
 );
+/** Custom properties theme.css defines, with their base (first, unconditional) values. */
+const themeValues = new Map(definitions.toReversed());
+/** The block that sizes controls for a mouse or trackpad only. */
+const FINE_POINTER = "@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse))";
 
 const NAMED_COLOURS =
 	"aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(
@@ -96,6 +96,10 @@ const one = (css: string) => {
 	return d;
 };
 
+/** The --target / --target-min pixel values set in `css`. */
+const targets = (css: string) =>
+	[...css.matchAll(/--target(?:-min)?\s*:\s*([\d.]+)px/g)].map(([, v = ""]) => Number(v));
+
 const px = (name: string) => Number.parseFloat(themeValues.get(name) ?? "NaN");
 
 describe("theme rules", () => {
@@ -122,6 +126,16 @@ describe("theme rules", () => {
 
 	it("T8 sizes heights with --target only, so controls stay tappable", () =>
 		expect(breaking(styled, RULES.height)).toEqual([]));
+
+	it("T10 shrinks targets below 44px only for a mouse, and never below 24px (WCAG 2.5.8)", () => {
+		const start = theme.indexOf(FINE_POINTER);
+		const end = theme.indexOf("}\n}", start);
+		expect(start).toBeGreaterThan(-1);
+		const fine = targets(theme.slice(start, end));
+		expect(fine.length).toBeGreaterThan(0);
+		expect(fine.filter((v) => v < 24)).toEqual([]);
+		expect(targets(theme.slice(0, start) + theme.slice(end)).filter((v) => v < 44)).toEqual([]);
+	});
 
 	it("T9 keeps the scale readable and tappable: text >= 13px, --target 48px, --target-min >= 44px", () => {
 		const sizes = [...themeValues.keys()].flatMap((n) => (n.startsWith("--text-") ? [px(n)] : []));

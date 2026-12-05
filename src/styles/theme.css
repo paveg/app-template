@@ -46,15 +46,35 @@
 	--shadow-raised: 0 1px 2px rgb(31 35 40 / 12%);
 	--shadow-overlay: 0 8px 32px rgb(31 35 40 / 24%);
 
-	/* Tap targets: 48px by default, never under 44px. */
+	/* Tap targets: 48px for touch, never under 44px. A mouse gets smaller ones (below). */
 	--target: 48px;
 	--target-min: 44px;
-	/* Widest text column. */
+	/* Widest text column, and the space between it and the screen edge. */
 	--measure: 40em;
+	--gutter: 16px;
 
 	--motion-short: 150ms;
 	--motion-medium: 250ms;
 	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/*
+ * Mouse or trackpad only (it can hover, it is precise, and no touch screen is attached):
+ * a finger-sized 48px control looks bloated on a desk, and a cursor does not miss at 40px.
+ * WCAG 2.5.8 puts the floor at 24px. Touch laptops keep the touch sizes.
+ */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+	:root {
+		--target: 40px;
+		--target-min: 24px;
+	}
+}
+
+/* Wider screens: more room around the column, so the text does not run against the edge. */
+@media (min-width: 48em) {
+	:root {
+		--gutter: 32px;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

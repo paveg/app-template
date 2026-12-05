@@ -61,8 +61,9 @@ Base UI, and quality gates (type-aware lint, law tests, mutation testing, JS bud
   never restyle them: add a variant to the part instead. Add each new part to
   pages/dev/gallery.dev.tsx.
 - Design values come only from src/styles/theme.css custom properties, in CSS modules (no inline
-  `style`, app/no-inline-style). Tap targets use `--target` (48px, never under 44px); no text
-  under `--text-caption` (13px). tests/theme-rules.test.ts checks them: add a value to theme.css
+  `style`, app/no-inline-style). Tap targets use `--target`: 48px for touch, never under 44px; 40px when
+  only a mouse or trackpad is attached (never under 24px, WCAG 2.5.8). No text under
+  `--text-caption` (13px). Hover styles go inside `@media (hover: hover)`. tests/theme-rules.test.ts checks them: add a value to theme.css
   instead of writing a raw one.
 - Page actions receive POST, PUT, PATCH and DELETE: check `c.req.method` (pages/index.server.ts).
 - Validate every request body with valibot (app/validated-body). Derive schemas from the table with

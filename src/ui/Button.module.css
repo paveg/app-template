@@ -16,17 +16,20 @@
 	color: var(--color-on-primary);
 }
 
-.button[data-variant="primary"]:hover {
-	background: var(--color-primary-strong);
-}
-
 .button[data-variant="secondary"] {
 	background: var(--color-surface);
 	color: var(--color-text);
 }
 
-.button[data-variant="secondary"]:hover {
-	background: var(--color-soft);
+/* Hover only where a pointer hovers: on touch, :hover sticks after a tap. */
+@media (hover: hover) {
+	.button[data-variant="primary"]:hover {
+		background: var(--color-primary-strong);
+	}
+
+	.button[data-variant="secondary"]:hover {
+		background: var(--color-soft);
+	}
 }
 
 .button[data-disabled] {
