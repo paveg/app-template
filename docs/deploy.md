@@ -57,6 +57,15 @@ Set in the repository (an environment named `production`):
 
 Then every green CI run on main deploys.
 
+## CI runners
+
+Workflows run on `ubuntu-latest` unless the repository variable `CI_RUNNER` names another
+runner label. GitHub-hosted minutes are free for public repositories. For a private app, a
+faster runner such as [Blacksmith](https://docs.blacksmith.sh) (3,000 free minutes a month,
+then a per-minute price) can cut both time and cost: install its GitHub App, then set
+`CI_RUNNER` to a label such as `blacksmith-2vcpu-ubuntu-2404`. Since March 2026 GitHub also
+charges a small per-minute platform fee for runners it does not host.
+
 ## Launch
 
 Set `prelaunch = false` in `infra/terraform.tfvars` and run `infra/scripts/tofu.sh apply`. Link previews need `/og/*` public,
