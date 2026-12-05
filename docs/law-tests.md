@@ -27,7 +27,6 @@ oracle({
 
 - Write the model another way than the code. The same approach makes the same mistake.
 - Generate past the edges: empty input, a zero budget, emoji, mixed whitespace.
-- Each law has at least one calibration.
 - When a law finds a bug, keep the shrunk input as a plain unit test too.
 - What a law cannot see, mutation testing (`bun run mutation`) finds.
 

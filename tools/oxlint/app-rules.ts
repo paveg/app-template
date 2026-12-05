@@ -30,7 +30,7 @@ const keyName = (node: AnyNode): string | undefined =>
 const noClass = defineRule({
 	meta: {
 		type: "problem",
-		messages: { noClass: "No classes here: use functions and `type` (AGENTS.md Rules)." },
+		messages: { noClass: "No classes here: use functions and `type`." },
 	},
 	create: (context) => ({
 		ClassDeclaration: (node) => context.report({ node, messageId: "noClass" }),
@@ -164,12 +164,21 @@ const noUseEffect = defineRule({
 	}),
 });
 
-/** `oxlint-disable…` / `eslint-disable…` directives must say why: `-- <reason>`. */
+/** A mutator (or Stryker) directive that turns mutants off. */
+const MUTATION_DISABLE = /^(?:mutator-disable|Stryker\s+disable)\b/;
+
+/**
+ * Lint directives (`oxlint-disable…`, `eslint-disable…`) must say why: `-- <reason>`.
+ * Mutation directives (`mutator-disable…`, `Stryker disable…`) are for equivalent mutants only
+ * and must say why the mutant is equivalent: `: <reason>`.
+ */
 const disableNeedsReason = defineRule({
 	meta: {
 		type: "problem",
 		messages: {
 			reason: "Say why this rule is off: add `-- <reason>` after the rule names.",
+			equivalent:
+				"Disable a mutant only when no test can kill it (an equivalent mutant), and say why after `: `. A killable mutant needs a test or simpler code instead.",
 		},
 	},
 	create: (context) => ({
@@ -178,6 +187,9 @@ const disableNeedsReason = defineRule({
 				const text = comment.value.trim();
 				if (/^(?:oxlint|eslint)-disable\b/.test(text) && !/\s--\s*\S/.test(text)) {
 					context.report({ loc: comment.loc, messageId: "reason" });
+				}
+				if (MUTATION_DISABLE.test(text) && !/:\s*\S/.test(text)) {
+					context.report({ loc: comment.loc, messageId: "equivalent" });
 				}
 			}
 		},
@@ -209,7 +221,7 @@ const validatedBody = defineRule({
 		type: "problem",
 		messages: {
 			validator:
-				"Do not read the body with `{{name}}()`: attach a valibot schema with `defineHandler.withValidator({ body })`.",
+				"Do not read the body with `{{name}}()`: attach a valibot schema with `defineHandler.withValidator({ body })`, derived from the table with `void/drizzle-valibot` (db/schema.ts).",
 		},
 	},
 	create: (context) => ({
@@ -259,6 +271,57 @@ const pageDefaultExportOnly = defineRule({
 	},
 });
 
+/**
+ * Void sends POST, PUT, PATCH and DELETE to a page's one `action`, so the action reads
+ * `c.req.method` and turns away the methods it does not handle.
+ */
+const actionChecksMethod = defineRule({
+	meta: {
+		type: "problem",
+		messages: {
+			method:
+				"Void sends POST, PUT, PATCH and DELETE to `action`: read `c.req.method` and answer 405 to the methods this page does not handle (see pages/index.server.ts).",
+		},
+	},
+	create: (context) => {
+		const file = fromRoot(context.filename);
+		if (!file.startsWith("pages/") || !file.endsWith(".server.ts")) {
+			return {};
+		}
+		/** Reports the exported `action`, once the whole file shows it never reads the method. */
+		let reportAction: (() => void) | undefined;
+		let readsMethod = false;
+		return {
+			VariableDeclarator: (node) => {
+				if (
+					node.id.type === "Identifier" &&
+					node.id.name === "action" &&
+					node.parent.parent?.type === "ExportNamedDeclaration"
+				) {
+					reportAction = () => context.report({ node, messageId: "method" });
+				}
+			},
+			FunctionDeclaration: (node) => {
+				if (node.id?.name === "action" && node.parent.type === "ExportNamedDeclaration") {
+					reportAction = () => context.report({ node, messageId: "method" });
+				}
+			},
+			MemberExpression: (node) => {
+				// `c.req.method`, or `req.method` after destructuring `{ req }`.
+				const target = node.object;
+				const owner =
+					target.type === "MemberExpression" ? keyName(target.property) : keyName(target);
+				readsMethod ||= keyName(node.property) === "method" && owner === "req";
+			},
+			"Program:exit": () => {
+				if (!readsMethod) {
+					reportAction?.();
+				}
+			},
+		};
+	},
+});
+
 const TEST_ID = /^[A-Z]+\d+[a-z]?\s/;
 
 /** `it("S1 …")`: each test name starts with its ID, so failures and requirements cross-reference. */
@@ -301,5 +364,6 @@ export default definePlugin({
 		"validated-body": validatedBody,
 		"page-default-export-only": pageDefaultExportOnly,
 		"test-ids": testIds,
+		"action-checks-method": actionChecksMethod,
 	},
 });

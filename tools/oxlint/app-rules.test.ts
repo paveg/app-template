@@ -181,3 +181,41 @@ tester.run("L9 test-ids", rule("test-ids"), {
 		{ code: 'test("S1", f);', filename: repo("tools/a.test.tsx") },
 	].map((c) => ({ ...c, errors: [{ messageId: "id" }] })),
 });
+
+tester.run("L10 disable-needs-reason: mutation directives", rule("disable-needs-reason"), {
+	valid: [
+		"// mutator-disable-next-line: both branches return the same empty list\nf();",
+		"// mutator-disable-next-line StringLiteral: the label is never compared\nf();",
+		"// Stryker disable next-line all: equivalent, the loop bound is never reached\nf();",
+		"// mentions mutator-disable in passing",
+	],
+	invalid: [
+		"// mutator-disable-next-line\nf();",
+		"f(); // mutator-disable-line",
+		"// mutator-disable ArithmeticOperator\nf();\n// mutator-enable",
+		"// Stryker disable next-line all\nf();",
+		"// mutator-disable-next-line:\nf();",
+	].map((code) => ({ code, errors: [{ messageId: "equivalent" }] })),
+});
+
+tester.run("L11 action-checks-method", rule("action-checks-method"), {
+	valid: [
+		{
+			code: 'export const action = h(async (c) => { if (c.req.method !== "POST") throw e; });',
+			filename: repo("pages/a.server.ts"),
+		},
+		{
+			code: "export const action = h(async ({ req }) => { if (req.method !== 'POST') throw e; }); const x = { req };",
+			filename: repo("pages/a.server.ts"),
+		},
+		{ code: "export const loader = h(async () => ({}));", filename: repo("pages/a.server.ts") },
+		{ code: "const action = h(async () => {});", filename: repo("pages/a.server.ts") },
+		{ code: "export const action = h(async () => {});", filename: repo("routes/api/a.ts") },
+	],
+	invalid: [
+		{ code: "export const action = h(async (c) => { await save(c); });" },
+		{ code: "export function action(c) { return c.req.url; }" },
+		{ code: "export const action = h(async (c) => c.method);" },
+		{ code: "export const action = h(async (c) => c.req.path);\nconst m = res.method;" },
+	].map((c) => ({ ...c, filename: repo("pages/b.server.ts"), errors: [{ messageId: "method" }] })),
+});
