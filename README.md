@@ -1,50 +1,40 @@
-<div align="center">
-
 # app-template
 
-**A Cloudflare Workers starter where the quality bar is already in CI.**
-
-Server-rendered React on [Void](https://void.cloud), one CLI with [Vite+](https://viteplus.dev),
-D1 with Drizzle, Google and passkey sign-in, and a design system whose rules are tests.
-
 [![CI](https://github.com/paveg/app-template/actions/workflows/ci.yml/badge.svg)](https://github.com/paveg/app-template/actions/workflows/ci.yml)
-![Node 26](https://img.shields.io/badge/node-26-5fa04e?logo=nodedotjs&logoColor=white)
-![Bun](https://img.shields.io/badge/bun-1.4-000000?logo=bun&logoColor=white)
-![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white)
+[![Node 26](https://img.shields.io/badge/node-26-5fa04e?logo=nodedotjs&logoColor=white)](.node-version)
+[![Bun](https://img.shields.io/badge/bun-1.4-000000?logo=bun&logoColor=white)](https://bun.sh)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-</div>
+[![The design system gallery of app-template](docs/images/gallery.png)](pages/dev/gallery.dev.tsx)
 
-## Why
+> A Cloudflare Workers starter where the quality bar is already in CI.
 
-Most starters give you a stack. This one also gives you the guardrails, so the first feature
-you write is held to the same standard as the hundredth:
+## Quick Start
 
-- **Rules that fail the build, not a style guide.** No classes, no `useEffect` without a reason,
-  Base UI only behind `src/ui`, every request body validated, design values only from
-  `theme.css`. Each is a lint rule or a test.
-- **Tests that check themselves.** Law tests compare the code with a naive model on generated
-  inputs, and mutation testing breaks the build when tests stop catching changes.
-- **Budgets you can see.** JS per page is measured on every build, lazy chunks included.
-- **Comfortable on every screen.** 48px touch targets, 40px for a mouse, 13px minimum text,
-  dark mode and reduced motion from the device.
+```sh
+bunx degit paveg/app-template my-app
+```
 
-## Stack
+Then follow [Setup](#setup). The page above is `/dev/gallery`, the design system in dev.
 
-|                  |                                                                                                          |
-| ---------------- | -------------------------------------------------------------------------------------------------------- |
-| **Framework**    | [Void](https://void.cloud) pages with React: server loaders, actions, file routes                        |
-| **Toolchain**    | [Vite+](https://viteplus.dev) (`vp`): Vite, Vitest, oxlint, oxfmt and the type check                     |
-| **Data**         | Cloudflare D1 with Drizzle, request bodies validated with valibot                                        |
-| **Sign-in**      | Google and passkeys (Better Auth through Void)                                                           |
-| **UI**           | Base UI wrapped in `src/ui`, @mantine/hooks, every value in `src/styles/theme.css`                       |
-| **Link preview** | Per-page Open Graph tags and `/og/[slug]` images rendered by Browser Run                                 |
-| **Quality**      | Type-aware lint + `app/*` rules, law tests (fast-check), mizchi/mutator, JS budget, smoke                |
-| **Infra**        | OpenTofu for Cloudflare Access before launch; CI deploys green `main`                                    |
-| **CI runners**   | GitHub-hosted by default; one repository variable moves every job to [Blacksmith](https://blacksmith.sh) |
-| **Runtime**      | Node 26 and Bun, pinned with [mise](https://mise.jdx.dev)                                                |
+## Features
 
-## Quick start
+- ⚡ **Void + React**: server-rendered pages with loaders, actions and file routes on Cloudflare Workers
+- 🧰 **One CLI**: [Vite+](https://viteplus.dev) runs Vite, Vitest, oxlint, oxfmt and the type check
+- 🗄️ **D1 + Drizzle**: migrations applied on deploy, every request body validated with valibot
+- 🔑 **Google and passkeys**: sign-in through Better Auth, ready on day one
+- 🎨 **Design system**: Base UI wrapped in `src/ui`, every value in `theme.css`, dark mode from the device
+- 📏 **Rules that fail the build**: no classes, no `useEffect` without a reason, no raw colours or sizes
+- 🧪 **Tests that check themselves**: law tests against a naive model, mutation testing with a 95% gate
+- 📦 **JS budget**: every page is weighed on each build, lazy chunks included
+- 👆 **Every screen**: 48px touch targets, 40px for a mouse, never text under 13px
+- 🖼️ **Link previews**: per-page Open Graph tags and `/og/[slug]` images from Browser Run
+- 🔒 **Locked until launch**: OpenTofu puts Cloudflare Access in front; CI deploys green `main`
+- 🏎️ **Faster private CI**: one variable moves every job to [Blacksmith](https://blacksmith.sh)
+- 🤖 **Agent-ready**: AGENTS.md, and a Stop hook that runs the checks before an agent finishes
+
+## Setup
 
 ```sh
 bunx degit paveg/app-template my-app && cd my-app
@@ -56,8 +46,21 @@ bunx void db seed
 bun run dev
 ```
 
-Open <http://localhost:5173>. The design system gallery lives at
-<http://localhost:5173/dev/gallery> (dev only).
+Open <http://localhost:5173>, and <http://localhost:5173/dev/gallery> for the design system.
+Deploying: [docs/deploy.md](docs/deploy.md).
+
+## Stack
+
+|               |                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| **Framework** | [Void](https://void.cloud) pages with React                                                       |
+| **Toolchain** | [Vite+](https://viteplus.dev) (`vp`), [oxc](https://oxc.rs), TypeScript 7                         |
+| **Data**      | Cloudflare D1, [Drizzle](https://orm.drizzle.team), [valibot](https://valibot.dev)                |
+| **Sign-in**   | [Better Auth](https://www.better-auth.com) (Google, passkeys)                                     |
+| **UI**        | [Base UI](https://base-ui.com), [@mantine/hooks](https://mantine.dev/hooks/)                      |
+| **Testing**   | Vitest, [fast-check](https://fast-check.dev), [mizchi/mutator](https://github.com/mizchi/mutator) |
+| **Infra**     | [OpenTofu](https://opentofu.org), Cloudflare Access                                               |
+| **Runtime**   | Node 26 and Bun, pinned with [mise](https://mise.jdx.dev)                                         |
 
 ## Commands
 
@@ -131,7 +134,7 @@ infra/         OpenTofu for Cloudflare Access
 
 </details>
 
-## Docs
+## Documentation
 
 - [AGENTS.md](AGENTS.md): layout, commands and rules for people and coding agents
 - [docs/deploy.md](docs/deploy.md): first deploy, Access, CI deploys, launch
@@ -140,4 +143,4 @@ infra/         OpenTofu for Cloudflare Access
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © [@paveg](https://github.com/paveg)
