@@ -13,6 +13,7 @@
 		"mutation": "mutator",
 		"smoke": "node scripts/smoke.ts",
 		"budget": "node scripts/check-budget.ts",
+		"similarity": "similarity-ts --fail-on-duplicates src pages routes middleware db tools scripts",
 		"postinstall": "void prepare"
 	},
 	"dependencies": {

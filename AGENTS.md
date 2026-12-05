@@ -39,6 +39,8 @@ Base UI, and quality gates (type-aware lint, law tests, mutation testing, JS bud
 - bun run test / bun run coverage — vitest; coverage is 100% on src/lib and tools/budget
 - bun run mutation — mizchi/mutator over src/lib and tools/budget; breaks under 95%
 - bun run build, then bun run budget (JS per page) and bun run smoke (the built Worker)
+- bun run similarity — similarity-ts finds near-duplicate functions and types (local; `mise install`
+  provides it, and the Stop hook runs it). Merge what it reports instead of copying
 - bunx void db generate — after changing db/schema.ts or auth.ts; commit the migration
 
 ## Rules

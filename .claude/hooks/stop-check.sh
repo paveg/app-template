@@ -16,3 +16,9 @@ if ! output=$(bun run check 2>&1 && bun run test 2>&1); then
   printf 'bun run check / bun run test failed:\n%s\n' "$(printf '%s' "$output" | tail -40)" >&2
   exit 2
 fi
+
+# Near-duplicate functions: merge them before finishing (skipped when the tool is missing).
+if command -v similarity-ts >/dev/null && ! output=$(bun run similarity 2>&1); then
+  printf 'bun run similarity found near-duplicate code; merge it:\n%s\n' "$(printf '%s' "$output" | tail -40)" >&2
+  exit 2
+fi
