@@ -41,6 +41,8 @@
 	--radius-card: 12px;
 	--radius-control: 8px;
 	--radius-pill: 999px;
+	--line-width: 1px;
+	--focus-width: 2px;
 	--shadow-raised: 0 1px 2px rgb(31 35 40 / 12%);
 	--shadow-overlay: 0 8px 32px rgb(31 35 40 / 24%);
 

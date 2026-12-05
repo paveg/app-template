@@ -17,6 +17,7 @@ const ManifestSchema = record(
 		isEntry: optional(boolean()),
 		isDynamicEntry: optional(boolean()),
 		imports: optional(array(string())),
+		dynamicImports: optional(array(string())),
 	}),
 );
 

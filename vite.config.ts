@@ -1,7 +1,7 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { voidReact } from "@void/react/plugin";
 import { voidPlugin } from "void";
-import { defineConfig } from "vite-plus";
+import { defineConfig, lazyPlugins } from "vite-plus";
 
 export default defineConfig({
 	lint: {
@@ -15,6 +15,13 @@ export default defineConfig({
 			"app/base-ui-only-in-ui": "error",
 			"app/arrow-components": "error",
 			"app/no-use-effect": "error",
+			"app/disable-needs-reason": "error",
+			"app/no-inline-style": "error",
+			"app/validated-body": "error",
+			"app/page-default-export-only": "error",
+			"app/test-ids": "error",
+			// Functions and `type` only (AGENTS.md Rules).
+			"typescript/consistent-type-definitions": ["error", "type"],
 		},
 		overrides: [
 			...(cloudflare.overrides ?? []),
@@ -40,14 +47,16 @@ export default defineConfig({
 		include: ["tests/**/*.test.ts", "tools/**/*.test.ts"],
 		coverage: {
 			provider: "v8",
-			include: ["src/lib/**", "tools/budget/closure.ts"],
+			include: ["src/lib/**", "tools/budget/**"],
 			thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
 		},
 	},
-	plugins: [
+	// Lazy: `vp check` / `vp fmt` read this config without the plugins. Loaded eagerly, the
+	// Cloudflare plugin clears .cloudflare/output (the build) every time the config is read.
+	plugins: lazyPlugins(() => [
 		voidPlugin(),
 		// React (and its Compiler) only touches .tsx. The Compiler rewrites every module it sees,
 		// which moves mutator's coverage marks in plain .ts files ("not reached" mutants).
 		voidReact({ react: { compiler: true, include: /\.tsx$/ } }),
-	],
+	]),
 });

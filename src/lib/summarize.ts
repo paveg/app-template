@@ -1,13 +1,19 @@
 const ELLIPSIS = "…";
+// Splits text into graphemes (the default granularity); the locale does not change them.
+const graphemes = new Intl.Segmenter();
 
 /**
  * Shortens text for a preview (og:description, list rows) to at most `max` characters,
- * counted in code points so an emoji or a surrogate pair is never cut in half. Whitespace
+ * counted in graphemes (what a reader sees as one character), so an emoji, a flag or an accented
+ * letter is never cut in half. Whitespace
  * runs collapse to one space. A cut text ends at a word boundary when one exists in the
  * kept part, and always ends with an ellipsis.
  */
 export const summarize = (text: string, max: number): string => {
-	const chars = Array.from(text.replaceAll(/\s+/g, " ").trim());
+	const chars = Array.from(
+		graphemes.segment(text.replaceAll(/\s+/g, " ").trim()),
+		(part) => part.segment,
+	);
 	if (chars.length <= max) {
 		return chars.join("");
 	}

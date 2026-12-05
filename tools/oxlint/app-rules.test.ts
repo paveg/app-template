@@ -1,9 +1,13 @@
+import { join } from "node:path";
 import { describe, it } from "vite-plus/test";
 import { RuleTester } from "vite-plus/lint/plugins-dev";
 import plugin from "./app-rules";
 
 RuleTester.describe = describe;
 RuleTester.it = it;
+
+/** An absolute path in this repository, as oxlint passes filenames. */
+const repo = (file: string) => join(import.meta.dirname, "..", "..", file);
 
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "tsx" } } });
 const rule = (name: string) => {
@@ -24,13 +28,25 @@ tester.run("L1 no-class", rule("no-class"), {
 
 tester.run("L2 base-ui-only-in-ui", rule("base-ui-only-in-ui"), {
 	valid: [
-		{ code: 'import { Dialog } from "@base-ui/react/dialog";', filename: "/app/src/ui/Dialog.tsx" },
-		{ code: 'import { Button } from "../src/ui";', filename: "/app/pages/index.tsx" },
-	],
-	invalid: [
 		{
 			code: 'import { Dialog } from "@base-ui/react/dialog";',
-			filename: "/app/pages/index.tsx",
+			filename: repo("src/ui/Dialog.tsx"),
+		},
+		{ code: 'export { Dialog } from "@base-ui/react/dialog";', filename: repo("src/ui/index.ts") },
+		{ code: 'import { Button } from "../src/ui";', filename: repo("pages/index.tsx") },
+		{ code: "export const a = 1;", filename: repo("pages/index.tsx") },
+		{ code: "const m = import(name);", filename: repo("pages/index.tsx") },
+	],
+	invalid: [
+		...[
+			'import { Dialog } from "@base-ui/react/dialog";',
+			'export { Dialog as Raw } from "@base-ui/react/dialog";',
+			'export * from "@base-ui/react/dialog";',
+			'const m = import("@base-ui/react/dialog");',
+		].map((code) => ({ code, filename: repo("pages/index.tsx"), errors: [{ messageId: "wrap" }] })),
+		{
+			code: 'import { Popover } from "@base-ui/react/popover";',
+			filename: repo("pages/src/ui/raw.ts"),
 			errors: [{ messageId: "wrap" }],
 		},
 	],
@@ -38,21 +54,49 @@ tester.run("L2 base-ui-only-in-ui", rule("base-ui-only-in-ui"), {
 
 tester.run("L3 arrow-components", rule("arrow-components"), {
 	valid: [
-		{ code: "const Page = () => null;", filename: "/app/pages/a.tsx" },
-		{ code: "function helper() { return 1; }", filename: "/app/pages/a.tsx" },
-		{ code: "function Upper() { return 1; }", filename: "/app/src/lib/a.ts" },
+		{ code: "const Page = () => null;", filename: repo("pages/a.tsx") },
+		{ code: "function helper() { return 1; }", filename: repo("pages/a.tsx") },
+		{ code: "const helper = function () { return 1; };", filename: repo("pages/a.tsx") },
+		{ code: "const [A] = [function () {}];", filename: repo("pages/a.tsx") },
+		{ code: "function Upper() { return 1; }", filename: repo("src/lib/a.ts") },
 	],
 	invalid: [
 		{
 			code: "export default function Page() { return null; }",
-			filename: "/app/pages/a.tsx",
+			filename: repo("pages/a.tsx"),
 			errors: [{ messageId: "arrow", data: { name: "Page" } }],
+		},
+		{
+			code: "export default function () { return null; }",
+			filename: repo("pages/a.tsx"),
+			errors: [{ messageId: "arrow", data: { name: "Page" } }],
+		},
+		{
+			code: "const Legacy = function () { return null; };",
+			filename: repo("pages/a.tsx"),
+			errors: [{ messageId: "arrow", data: { name: "Legacy" } }],
+		},
+		{
+			code: "const x = function Named() { return null; };",
+			filename: repo("pages/a.tsx"),
+			errors: [{ messageId: "arrow", data: { name: "Named" } }],
 		},
 	],
 });
 
 tester.run("L4 no-use-effect", rule("no-use-effect"), {
-	valid: ["useMemo(() => 1, []);", "const x = useDisclosure();", "obj.run();", "fns[0]();"],
+	valid: [
+		"useMemo(() => 1, []);",
+		"const x = useDisclosure();",
+		"obj.run();",
+		"fns[0]();",
+		'import { useEffect } from "react";',
+		'import { useMemo as memo } from "react";',
+		"const { useMemo } = React;",
+		"const o = { useEffect: 1 };",
+		"export { useMemo };",
+		"a[b]();",
+	],
 	invalid: [
 		{
 			code: "useEffect(() => {}, []);",
@@ -63,5 +107,77 @@ tester.run("L4 no-use-effect", rule("no-use-effect"), {
 			errors: [{ messageId: "effect", data: { name: "useLayoutEffect" } }],
 		},
 		{ code: "useInsertionEffect(() => {});", errors: [{ messageId: "effect" }] },
+		{
+			code: 'import { useEffect as onMount } from "react";',
+			errors: [{ messageId: "effect", data: { name: "useEffect" } }],
+		},
+		{ code: "const effect = React.useEffect;", errors: [{ messageId: "effect" }] },
+		{ code: 'React["useInsertionEffect"](() => {});', errors: [{ messageId: "effect" }] },
+		{ code: "const { useLayoutEffect: layout } = React;", errors: [{ messageId: "effect" }] },
+		{ code: 'export { useEffect } from "react";', errors: [{ messageId: "effect" }] },
 	],
+});
+
+tester.run("L5 disable-needs-reason", rule("disable-needs-reason"), {
+	valid: [
+		"// oxlint-disable-next-line app/no-use-effect -- syncs the document title\nf();",
+		"/* eslint-disable no-console -- CLI output */",
+		"// a comment that mentions oxlint-disable later",
+	],
+	invalid: [
+		{
+			code: "// oxlint-disable-next-line app/no-use-effect\nf();",
+			errors: [{ messageId: "reason" }],
+		},
+		{ code: "/* eslint-disable no-console */", errors: [{ messageId: "reason" }] },
+		{ code: "// oxlint-disable-line foo --\nf();", errors: [{ messageId: "reason" }] },
+	],
+});
+
+tester.run("L6 no-inline-style", rule("no-inline-style"), {
+	valid: ['<p className="a" />;', "<p {...props} />;"],
+	invalid: [{ code: "<p style={{ color: 'red' }} />;", errors: [{ messageId: "module" }] }],
+});
+
+tester.run("L7 validated-body", rule("validated-body"), {
+	valid: ["c.req.param();", "c.json({});", "res.json();", "c.req[name]();", "json();"],
+	invalid: [
+		...["json", "text", "formData", "parseBody", "arrayBuffer", "blob"].map((name) => ({
+			code: `await c.req.${name}();`,
+			errors: [{ messageId: "validator", data: { name } }],
+		})),
+		{ code: 'await c.req["json"]();', errors: [{ messageId: "validator" }] },
+	],
+});
+
+tester.run("L8 page-default-export-only", rule("page-default-export-only"), {
+	valid: [
+		{ code: "const P = () => null;\nexport default P;", filename: repo("pages/a.tsx") },
+		{ code: "export type Props = { a: 1 };", filename: repo("pages/a.tsx") },
+		{ code: 'export type { Props } from "./a.server";', filename: repo("pages/b.tsx") },
+		{ code: 'export type * from "./a.server";', filename: repo("pages/b.tsx") },
+		{ code: "export const a = 1;", filename: repo("pages/a.server.ts") },
+		{ code: "export const a = 1;", filename: repo("src/ui/a.tsx") },
+	],
+	invalid: [
+		{ code: "export const Second = () => null;", filename: repo("pages/a.tsx") },
+		{ code: 'export { x } from "./x";', filename: repo("pages/a.tsx") },
+		{ code: 'export * from "./x";', filename: repo("pages/dev/a.tsx") },
+	].map((c) => ({ ...c, errors: [{ messageId: "only" }] })),
+});
+
+tester.run("L9 test-ids", rule("test-ids"), {
+	valid: [
+		{ code: 'it("S1 keeps text", f);', filename: repo("tests/a.test.ts") },
+		{ code: 'test("SL12b holds", f);', filename: repo("tests/a.test.ts") },
+		{ code: "it(`${id} law`, f);", filename: repo("tests/a.test.ts") },
+		{ code: 'describe("summarize", f);', filename: repo("tests/a.test.ts") },
+		{ code: 'it("no id", f);', filename: repo("tests/oracle.ts") },
+		{ code: 'run("no id", f);', filename: repo("tests/a.test.ts") },
+	],
+	invalid: [
+		{ code: 'it("has no prefix id", f);', filename: repo("tests/a.test.ts") },
+		{ code: 'it.only("s1 lower", f);', filename: repo("tests/a.test.ts") },
+		{ code: 'test("S1", f);', filename: repo("tools/a.test.tsx") },
+	].map((c) => ({ ...c, errors: [{ messageId: "id" }] })),
 });

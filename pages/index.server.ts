@@ -1,4 +1,5 @@
 import { newNoteSchema, notes } from "@schema";
+import { HTTPException } from "hono/http-exception";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
 import { db, desc } from "void/db";
@@ -11,7 +12,15 @@ export const loader = defineHandler(async () => {
 	return { notes: rows };
 });
 
-export const action = defineHandler.withValidator({ body: newNoteSchema })(async (_c, { body }) => {
+// Void sends POST, PUT, PATCH and DELETE to `action`; only POST adds a note.
+export const action = defineHandler.withValidator({ body: newNoteSchema })(async (c, { body }) => {
+	if (c.req.method !== "POST") {
+		const res = new Response("Use POST to add a note.", {
+			status: 405,
+			headers: { Allow: "POST" },
+		});
+		throw new HTTPException(405, { res });
+	}
 	await db.insert(notes).values(body);
 });
 
