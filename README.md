@@ -31,17 +31,18 @@ you write is held to the same standard as the hundredth:
 
 ## Stack
 
-|                  |                                                                                           |
-| ---------------- | ----------------------------------------------------------------------------------------- |
-| **Framework**    | [Void](https://void.cloud) pages with React: server loaders, actions, file routes         |
-| **Toolchain**    | [Vite+](https://viteplus.dev) (`vp`): Vite, Vitest, oxlint, oxfmt and the type check      |
-| **Data**         | Cloudflare D1 with Drizzle, request bodies validated with valibot                         |
-| **Sign-in**      | Google and passkeys (Better Auth through Void)                                            |
-| **UI**           | Base UI wrapped in `src/ui`, @mantine/hooks, every value in `src/styles/theme.css`        |
-| **Link preview** | Per-page Open Graph tags and `/og/[slug]` images rendered by Browser Run                  |
-| **Quality**      | Type-aware lint + `app/*` rules, law tests (fast-check), mizchi/mutator, JS budget, smoke |
-| **Infra**        | OpenTofu for Cloudflare Access before launch; CI deploys green `main`                     |
-| **Runtime**      | Node 26 and Bun, pinned with [mise](https://mise.jdx.dev)                                 |
+|                  |                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| **Framework**    | [Void](https://void.cloud) pages with React: server loaders, actions, file routes                        |
+| **Toolchain**    | [Vite+](https://viteplus.dev) (`vp`): Vite, Vitest, oxlint, oxfmt and the type check                     |
+| **Data**         | Cloudflare D1 with Drizzle, request bodies validated with valibot                                        |
+| **Sign-in**      | Google and passkeys (Better Auth through Void)                                                           |
+| **UI**           | Base UI wrapped in `src/ui`, @mantine/hooks, every value in `src/styles/theme.css`                       |
+| **Link preview** | Per-page Open Graph tags and `/og/[slug]` images rendered by Browser Run                                 |
+| **Quality**      | Type-aware lint + `app/*` rules, law tests (fast-check), mizchi/mutator, JS budget, smoke                |
+| **Infra**        | OpenTofu for Cloudflare Access before launch; CI deploys green `main`                                    |
+| **CI runners**   | GitHub-hosted by default; one repository variable moves every job to [Blacksmith](https://blacksmith.sh) |
+| **Runtime**      | Node 26 and Bun, pinned with [mise](https://mise.jdx.dev)                                                |
 
 ## Quick start
 
@@ -72,6 +73,19 @@ Open <http://localhost:5173>. The design system gallery lives at
 | `bun run similarity` | Finds near-duplicate code (local only; the agent Stop hook runs it)        |
 
 CI runs everything except `similarity`; `ci-passed` is the required check.
+
+### Faster CI on private repositories
+
+Every job runs on `${{ vars.CI_RUNNER || 'ubuntu-latest' }}`. Public repositories get
+GitHub-hosted minutes for free, so leave it unset there. For a private app, install the
+[Blacksmith](https://docs.blacksmith.sh) GitHub App and set the repository variable:
+
+```sh
+gh variable set CI_RUNNER --body blacksmith-2vcpu-ubuntu-2404
+```
+
+Faster CPUs and caches cut the minutes each run takes, and Blacksmith's free monthly minutes
+come on top of GitHub's. Unset the variable to go back. Details: [docs/deploy.md](docs/deploy.md#ci-runners).
 
 ## Project layout
 
