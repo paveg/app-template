@@ -5,6 +5,19 @@ binding and migrations, and records resource IDs in `void.lock.json` (commit it)
 OpenTofu in `infra/` owns what void does not: Cloudflare Access before launch, and the
 service token CI uses for void's readiness check behind Access.
 
+## What you need
+
+- A Cloudflare account, and a Google OAuth client for sign-in.
+- For `infra/` only: the [1Password CLI](https://developer.1password.com/docs/cli/get-started/)
+  (`op`, signed in), plus `curl` and `jq`. `infra/scripts/create-tokens.sh` stores the Cloudflare
+  tokens and the state passphrase in a 1Password item, and `infra/op.env` hands them to tofu
+  through `op run`. Using another secret store instead: export the variables `infra/op.env`
+  lists (`TF_VAR_state_passphrase`, `TF_VAR_cloudflare_api_token`) yourself and run `tofu`
+  without `op run`; create the tokens in the Cloudflare dashboard with the permissions the
+  script lists.
+
+The app itself (`bun run dev`, `void deploy`, CI) does not use 1Password.
+
 ## First deploy (once, from your machine)
 
 1. Rename the app: `cloudflare.name` in `void.config.ts`, `worker_name` in

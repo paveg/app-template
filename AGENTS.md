@@ -29,7 +29,8 @@ Base UI, and quality gates (type-aware lint, law tests, mutation testing, JS bud
 - tests/ — vitest; tests/oracles/ holds law tests (see docs/law-tests.md)
 - tools/oxlint/ — project lint rules (app/*); tools/budget/ — JS budget logic
 - scripts/ — check-budget.ts and smoke.ts (Node runs them as TypeScript)
-- infra/ — OpenTofu: Cloudflare Access before launch, CI's readiness token (docs/deploy.md)
+- infra/ — OpenTofu: Cloudflare Access before launch, CI's readiness token (docs/deploy.md).
+  Secrets come from 1Password (`op run --env-file=infra/op.env`); the app never uses `op`
 
 ## Commands
 
