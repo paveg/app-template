@@ -151,7 +151,7 @@ infra/         OpenTofu for Cloudflare Access
 
 ## Documentation
 
-- [AGENTS.md](AGENTS.md): layout, commands and rules for people and coding agents
+- [AGENTS.md](AGENTS.md): what the checks cannot hold, for coding agents (the rules themselves live in tools/oxlint and tests/)
 - [docs/deploy.md](docs/deploy.md): first deploy, Access, CI deploys, launch
 - [docs/law-tests.md](docs/law-tests.md): writing law tests
 - [docs/additional.md](docs/additional.md): adding TanStack Query or TanStack Router

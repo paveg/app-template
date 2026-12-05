@@ -20,7 +20,8 @@ export default defineConfig({
 			"app/validated-body": "error",
 			"app/page-default-export-only": "error",
 			"app/test-ids": "error",
-			// Functions and `type` only (AGENTS.md Rules).
+			"app/action-checks-method": "error",
+			// Functions and `type` only, no `interface`.
 			"typescript/consistent-type-definitions": ["error", "type"],
 		},
 		overrides: [

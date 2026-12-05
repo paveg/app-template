@@ -19,7 +19,8 @@ type Base<H, A, E> = {
 	histories: fc.Arbitrary<H>;
 	model: (history: H) => E;
 	run: (history: H) => A;
-	calibrations?: ReadonlyArray<Calibration<H, A, E>>;
+	/** At least one: a law no wrong answer can fail proves nothing. */
+	calibrations: readonly [Calibration<H, A, E>, ...Array<Calibration<H, A, E>>];
 	numRuns?: number;
 };
 
@@ -43,7 +44,7 @@ export const oracle = <H, A, E = A>(spec: Oracle<H, A, E>): void => {
 		);
 	});
 
-	for (const c of spec.calibrations ?? []) {
+	for (const c of spec.calibrations) {
 		it(`${spec.id} calibration: rejects ${c.name}`, () => {
 			// The corrupted answer must be caught for at least one history.
 			const caught = fc.check(

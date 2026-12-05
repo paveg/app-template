@@ -31,6 +31,31 @@ const parse = (file: string, css: string): Array<Declaration> => {
 
 const declarations = (file: string) => parse(file, read(file));
 
+/**
+ * Each `:hover` selector of a stylesheet that no `@media (hover: hover)` block encloses. On
+ * touch screens :hover sticks after a tap, so hover styles live only where a pointer hovers.
+ */
+const bareHovers = (file: string, css: string): Array<string> => {
+	const text = css.replaceAll(/\/\*[\s\S]*?\*\//g, (c) => c.replaceAll(/[^\n]/g, " "));
+	const open: Array<string> = [];
+	const out: Array<string> = [];
+	let line = 1;
+	for (const [chunk, prelude = "", end] of text.matchAll(/([^{};]*)([{};])/g)) {
+		if (end === "{") {
+			const enclosed = open.some((p) => /@media[^{]*\(\s*hover\s*:\s*hover\s*\)/.test(p));
+			if (/:hover\b/.test(prelude) && !enclosed) {
+				const lead = /^\s*/.exec(prelude)?.[0] ?? "";
+				out.push(`${file}:${line + lead.split("\n").length - 1}: ${prelude.trim()}`);
+			}
+			open.push(prelude);
+		} else if (end === "}") {
+			open.pop();
+		}
+		line += chunk.split("\n").length - 1;
+	}
+	return out;
+};
+
 const theme = read(join("src", "styles", "theme.css"));
 const definitions = [...theme.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(
 	([, name = "", value = ""]) => [name, value.trim()] as const,
@@ -126,6 +151,26 @@ describe("theme rules", () => {
 
 	it("T8 sizes heights with --target only, so controls stay tappable", () =>
 		expect(breaking(styled, RULES.height)).toEqual([]));
+
+	it("T11 puts :hover styles inside @media (hover: hover), since :hover sticks after a tap", () =>
+		expect(styled.flatMap((file) => bareHovers(file, read(file)))).toEqual([]));
+
+	it("T11 calibration: catches a bare or wrongly wrapped :hover, passes a wrapped one", () => {
+		const bad = [
+			".a:hover { color: var(--color-text); }",
+			"@media (min-width: 48em) { .a:hover { color: var(--color-text); } }",
+			"@media (hover: none) { .a:hover { color: var(--color-text); } }",
+			".a { color: var(--color-text); }\n.b:hover { color: var(--color-text); }",
+		];
+		const good = [
+			"@media (hover: hover) { .a:hover { color: var(--color-text); } }",
+			"@media (hover: hover) and (pointer: fine) { .a { &:hover { opacity: 0.6; } } }",
+			".a:focus-visible { outline: none; }",
+		];
+		expect(bad.filter((css) => bareHovers("p.css", css).length !== 1)).toEqual([]);
+		expect(good.filter((css) => bareHovers("p.css", css).length !== 0)).toEqual([]);
+		expect(bareHovers("p.css", "\n\n.b:hover {}")).toEqual(["p.css:3: .b:hover"]);
+	});
 
 	it("T10 shrinks targets below 44px only for a mouse, and never below 24px (WCAG 2.5.8)", () => {
 		const start = theme.indexOf(FINE_POINTER);
