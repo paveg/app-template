@@ -1,0 +1,4 @@
+account_id        = "0123456789abcdef0123456789abcdef"
+workers_subdomain = "your-subdomain"
+worker_name       = "app-template"
+allowed_emails    = ["you@example.com"]

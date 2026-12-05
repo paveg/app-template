@@ -1,0 +1,10 @@
+# Runs on staged files before each commit; CI runs the same checks on everything.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: check
+      glob: "*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,json,jsonc,md,css,yml,yaml}"
+      exclude:
+        - "bun.lock"
+        - "db/migrations/**"
+      run: bunx vp check {staged_files}
