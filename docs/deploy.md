@@ -8,15 +8,19 @@ service token CI uses for void's readiness check behind Access.
 ## What you need
 
 - A Cloudflare account, and a Google OAuth client for sign-in.
-- For `infra/` only: the [1Password CLI](https://developer.1password.com/docs/cli/get-started/)
-  (`op`, signed in), plus `curl` and `jq`. `infra/scripts/create-tokens.sh` stores the Cloudflare
-  tokens and the state passphrase in a 1Password item, and `infra/op.env` hands them to tofu
-  through `op run`. Using another secret store instead: export the variables `infra/op.env`
-  lists (`TF_VAR_state_passphrase`, `TF_VAR_cloudflare_api_token`) yourself and run `tofu`
-  without `op run`; create the tokens in the Cloudflare dashboard with the permissions the
-  script lists.
+- For `infra/` only: `curl`, `jq` and `openssl`, and optionally the
+  [1Password CLI](https://developer.1password.com/docs/cli/get-started/) (`op`, signed in).
 
-The app itself (`bun run dev`, `void deploy`, CI) does not use 1Password.
+Where `infra/` keeps its secrets (the two Cloudflare tokens and the state passphrase):
+
+- **1Password** (the default when `op` is installed): `infra/scripts/create-tokens.sh` stores
+  them in a 1Password item, and `infra/op.env` hands them to tofu through `op run`.
+- **A local file** (the default without `op`, or `SECRETS=file`): the script writes
+  `infra/.env.local` (git-ignored, mode 600) with the same variable names. Back it up somewhere
+  safe: losing the state passphrase means the encrypted tofu state cannot be read.
+
+`infra/scripts/tofu.sh` runs tofu with whichever store exists, so the commands below are the same
+for both. The app itself (`bun run dev`, `void deploy`, CI) uses neither.
 
 ## First deploy (once, from your machine)
 
@@ -33,27 +37,27 @@ The app itself (`bun run dev`, `void deploy`, CI) does not use 1Password.
 
 ```sh
 APP_NAME=<app> CLOUDFLARE_ACCOUNT_ID=<id> CLOUDFLARE_API_TOKEN=<token with API Tokens Edit> \
-  infra/scripts/create-tokens.sh            # tofu + deploy tokens and the state passphrase → 1Password
-cd infra && cp terraform.tfvars.example terraform.tfvars   # fill it in
-op run --env-file=op.env -- tofu init
-op run --env-file=op.env -- tofu apply
+  infra/scripts/create-tokens.sh            # tofu + deploy tokens and the state passphrase
+cp infra/terraform.tfvars.example infra/terraform.tfvars   # fill it in
+infra/scripts/tofu.sh init
+infra/scripts/tofu.sh apply
 ```
 
 ## Deploy from CI
 
 Set in the repository (an environment named `production`):
 
-| Name                                     | From                                                      |
-| ---------------------------------------- | --------------------------------------------------------- |
-| secret `CLOUDFLARE_API_TOKEN`            | 1Password `deploy-api-token`                              |
-| secret `CLOUDFLARE_ACCOUNT_ID`           | the account                                               |
-| secret `CF_ACCESS_CLIENT_ID` / `_SECRET` | `tofu output deploy_access_client_id` / `…_client_secret` |
-| variable `CLOUDFLARE_WORKERS_SUBDOMAIN`  | the workers.dev subdomain                                 |
-| variable `DEPLOY_ENABLED`                | `true` turns `.github/workflows/deploy.yml` on            |
+| Name                                     | From                                                  |
+| ---------------------------------------- | ----------------------------------------------------- |
+| secret `CLOUDFLARE_API_TOKEN`            | `deploy-api-token` (or `CLOUDFLARE_DEPLOY_API_TOKEN`) |
+| secret `CLOUDFLARE_ACCOUNT_ID`           | the account                                           |
+| secret `CF_ACCESS_CLIENT_ID` / `_SECRET` | `tofu.sh output deploy_access_client_id` / `…_secret` |
+| variable `CLOUDFLARE_WORKERS_SUBDOMAIN`  | the workers.dev subdomain                             |
+| variable `DEPLOY_ENABLED`                | `true` turns `.github/workflows/deploy.yml` on        |
 
 Then every green CI run on main deploys.
 
 ## Launch
 
-Set `prelaunch = false` in `terraform.tfvars` and apply. Link previews need `/og/*` public,
+Set `prelaunch = false` in `infra/terraform.tfvars` and run `infra/scripts/tofu.sh apply`. Link previews need `/og/*` public,
 which launching gives. Remove the `CF_ACCESS_*` secrets afterwards.

@@ -11,7 +11,7 @@ Starter for Cloudflare Workers apps with the checks already wired in.
 | UI           | A design system on Base UI and @mantine/hooks, values in `src/styles/theme.css`, `/dev/gallery` (dev only)                         |
 | Link preview | Per-page Open Graph tags and `/og/[slug]` images rendered by Browser Run                                                           |
 | Quality      | Project lint rules, law tests (fast-check), mutation testing (mizchi/mutator, 95% gate), JS budget, smoke test of the built Worker |
-| Infra        | OpenTofu for Cloudflare Access before launch (secrets through the 1Password CLI); deploy from CI after green main                  |
+| Infra        | OpenTofu for Cloudflare Access before launch (secrets in 1Password or a local file); deploy from CI after green main               |
 
 ## Start
 

@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Creates the two account API tokens the app needs and stores them, with a new state
-# passphrase, in the 1Password item that infra/op.env reads.
+# passphrase, in the 1Password item that infra/op.env reads, or without 1Password in
+# infra/.env.local (git-ignored, mode 600). infra/scripts/tofu.sh reads either.
 # - cloudflare-api-token: what OpenTofu runs with (Cloudflare Access).
 # - deploy-api-token: what `void deploy` runs with in GitHub Actions.
 # Cloudflare refuses to give a token created by another token the right to manage tokens,
 # so tofu cannot create the deploy token itself; this script creates both instead.
-# Run it again after changing the permissions below: when the 1Password item exists, it
-# updates the permissions of the existing tokens instead (their values stay the same).
+# Run it again after changing the permissions below: when the 1Password item (or the file)
+# exists, it updates the permissions of the existing tokens instead (their values stay the same).
+#
+# SECRETS=1password or SECRETS=file picks the store; the default is 1password when `op` is
+# installed, else file.
 #
 # CLOUDFLARE_API_TOKEN must be an existing token with Account API Tokens Edit, such as
 # another project's tofu token:
@@ -23,6 +27,14 @@ app="${APP_NAME:-app-template}"
 vault=$app
 item=$app
 api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens"
+secrets_file="$(cd "$(dirname "$0")/.." && pwd)/.env.local"
+if [ -z "${SECRETS:-}" ]; then
+  if command -v op >/dev/null; then SECRETS=1password; else SECRETS=file; fi
+fi
+case "$SECRETS" in
+  1password | file) ;;
+  *) echo "create-tokens.sh: SECRETS must be 1password or file." >&2; exit 1 ;;
+esac
 
 # Permissions of each token. The deploy token updates the Worker void created on the first
 # (local) deploy, applies D1 migrations and uses Browser Run for OG images.
@@ -48,16 +60,20 @@ cf_api() {
   printf '%s' "$response"
 }
 
-# Whether the item exists is only trusted from a signed-in op: a signed-out `op item get`
-# also fails, and must not be read as "no item yet".
-if ! op whoami >/dev/null; then
-  echo "create-tokens.sh: sign in to 1Password first (op signin)." >&2
-  exit 1
-fi
-op vault get "$vault" >/dev/null 2>&1 || op vault create "$vault" >/dev/null
 item_exists=false
-if op item get "$item" --vault "$vault" --format json >/dev/null 2>&1; then
-  item_exists=true
+if [ "$SECRETS" = file ]; then
+  [ -e "$secrets_file" ] && item_exists=true
+else
+  # Whether the item exists is only trusted from a signed-in op: a signed-out `op item get`
+  # also fails, and must not be read as "no item yet".
+  if ! op whoami >/dev/null; then
+    echo "create-tokens.sh: sign in to 1Password first (op signin), or run with SECRETS=file." >&2
+    exit 1
+  fi
+  op vault get "$vault" >/dev/null 2>&1 || op vault create "$vault" >/dev/null
+  if op item get "$item" --vault "$vault" --format json >/dev/null 2>&1; then
+    item_exists=true
+  fi
 fi
 
 groups=$(cf_api "$api/permission_groups")
@@ -103,7 +119,7 @@ if [ "$item_exists" = true ]; then
   exit 0
 fi
 
-# Tokens created by this run, deleted again unless they end up in 1Password, so a failed
+# Tokens created by this run, deleted again unless they end up in the store, so a failed
 # run leaves no token whose value nobody has.
 created=()
 stored=false
@@ -129,6 +145,23 @@ create_token() {
 create_token "$tofu_body" tofu_token
 create_token "$deploy_body" deploy_token
 passphrase=$(openssl rand -base64 32)
+
+if [ "$SECRETS" = file ]; then
+  # Same names as infra/op.env, so infra/scripts/tofu.sh loads either the same way.
+  (
+    umask 077
+    {
+      echo "# Written by infra/scripts/create-tokens.sh. Never commit it."
+      printf 'TF_VAR_state_passphrase=%q\n' "$passphrase"
+      printf 'TF_VAR_cloudflare_api_token=%q\n' "$tofu_token"
+      printf 'CLOUDFLARE_DEPLOY_API_TOKEN=%q\n' "$deploy_token"
+    } >"$secrets_file"
+  )
+  stored=true
+  unset tofu_token deploy_token passphrase
+  echo "Stored the tofu and deploy tokens and the state passphrase in $secrets_file."
+  exit 0
+fi
 
 # The item goes to op as JSON on stdin; jq reads the secrets from its environment.
 TOFU_TOKEN=$tofu_token DEPLOY_TOKEN=$deploy_token PASSPHRASE=$passphrase jq -n --arg title "$item" '
