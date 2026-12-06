@@ -1,9 +1,5 @@
 import { defineMiddleware } from "void";
 
-/**
- * Headers every response carries. Pages are never framed (clickjacking on /account),
- * browsers keep to the declared content type, and other sites see only the origin.
- */
 export default defineMiddleware(async (c, next) => {
 	await next();
 	c.header("Content-Security-Policy", "frame-ancestors 'none'");

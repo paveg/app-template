@@ -12,7 +12,6 @@ export type TextFieldProps = {
 	maxLength?: number;
 };
 
-/** A labelled single-line input with an optional hint and error. */
 export const TextField = ({
 	label,
 	name,

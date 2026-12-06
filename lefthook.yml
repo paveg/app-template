@@ -1,12 +1,9 @@
-# Runs on staged files before each commit; CI runs the same checks on everything.
 pre-commit:
   parallel: true
   jobs:
-    # Lint, types and format for code.
     - name: check
       glob: "*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"
       run: bunx vp check {staged_files}
-    # Format only: `vp check` stops with "No files found to lint" when no code is staged.
     - name: format
       glob: "*.{json,jsonc,md,css,yml,yaml}"
       exclude:

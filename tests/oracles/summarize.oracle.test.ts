@@ -3,10 +3,8 @@ import { describe } from "vite-plus/test";
 import { summarize } from "../../src/lib/summarize";
 import { oracle } from "./oracle";
 
-/** Letters a reader sees as one character each, though some are several code points. */
 const LETTERS = ["a", "b", "あ", "😀", "👨‍👩‍👧", "🇯🇵", "e\u0301"];
 
-/** Words from LETTERS, joined by mixed whitespace runs. */
 const text = fc
 	.array(
 		fc.tuple(
@@ -19,17 +17,12 @@ const text = fc
 
 const histories = fc.record({ text, max: fc.integer({ min: 0, max: 30 }) });
 
-/** The letters of a word, longest LETTERS match first (no Intl.Segmenter here). */
 const UNIT = new RegExp(
 	[...LETTERS].toSorted((a, b) => b.length - a.length).join("|") + "|.",
 	"gsu",
 );
 const letters = (s: string): Array<string> => s.match(UNIT) ?? [];
 
-/**
- * Naive model: split into words, then add whole words while they fit. Falls back to a
- * character cut only when not even the first word fits.
- */
 const model = ({ text, max }: { text: string; max: number }): string => {
 	const words = text.split(/\s/).filter((w) => w !== "");
 	const full = words.join(" ");

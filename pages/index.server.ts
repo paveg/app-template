@@ -12,7 +12,6 @@ export const loader = defineHandler(async () => {
 	return { notes: rows };
 });
 
-// Void sends POST, PUT, PATCH and DELETE to `action`; only POST adds a note.
 export const action = defineHandler.withValidator({ body: newNoteSchema })(async (c, { body }) => {
 	if (c.req.method !== "POST") {
 		const res = new Response("Use POST to add a note.", {

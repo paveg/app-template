@@ -12,7 +12,6 @@ const cssFiles = (dir: string): Array<string> =>
 
 type Declaration = { at: string; property: string; value: string };
 
-/** Every `property: value` declaration of a stylesheet; selectors and at-rule preludes are skipped. */
 const parse = (file: string, css: string): Array<Declaration> => {
 	const text = css.replaceAll(/\/\*[\s\S]*?\*\//g, (c) => c.replaceAll(/[^\n]/g, " "));
 	const out: Array<Declaration> = [];
@@ -31,10 +30,6 @@ const parse = (file: string, css: string): Array<Declaration> => {
 
 const declarations = (file: string) => parse(file, read(file));
 
-/**
- * Each `:hover` selector of a stylesheet that no `@media (hover: hover)` block encloses. On
- * touch screens :hover sticks after a tap, so hover styles live only where a pointer hovers.
- */
 const bareHovers = (file: string, css: string): Array<string> => {
 	const text = css.replaceAll(/\/\*[\s\S]*?\*\//g, (c) => c.replaceAll(/[^\n]/g, " "));
 	const open: Array<string> = [];
@@ -60,9 +55,7 @@ const theme = read(join("src", "styles", "theme.css"));
 const definitions = [...theme.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(
 	([, name = "", value = ""]) => [name, value.trim()] as const,
 );
-/** Custom properties theme.css defines, with their base (first, unconditional) values. */
 const themeValues = new Map(definitions.toReversed());
-/** The block that sizes controls for a mouse or trackpad only. */
 const FINE_POINTER = "@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse))";
 
 const NAMED_COLOURS =
@@ -73,18 +66,15 @@ const RAW_COLOUR = new RegExp(
 	String.raw`#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(|(?<![\w-])(?:${NAMED_COLOURS.join("|")})(?![\w-])`,
 	"i",
 );
-/** A non-zero length or duration written as a number. */
 const RAW_NUMBER =
 	/(?<![\w.#-])-?(?:\d*\.)?\d*[1-9]\d*(?:\.\d+)?(?:px|r?em|ch|ex|pt|pc|cm|mm|in|q|m?s)\b/i;
 const SURFACE =
 	/^(?:-[a-z]+-)?(?:background|border|box-shadow|outline|filter|backdrop-filter|clip-path|mask)/;
 const HEIGHT = /^(?:min-|max-)?(?:height|block-size)$/;
 
-/** The value with custom property names removed, so `var(--color-red)` is not "red". */
 const bare = (value: string) => value.replaceAll(/--[\w-]+/g, "--");
 const varsIn = (value: string) => [...value.matchAll(/var\(\s*(--[\w-]+)\s*([,)])/g)];
 
-/** Each rule: does this declaration break it? `file` is the stylesheet's own text. */
 const RULES = {
 	colour: (d: Declaration) => RAW_COLOUR.test(bare(d.value)),
 	number: (d: Declaration) => RAW_NUMBER.test(bare(d.value)),
@@ -112,7 +102,6 @@ const breaking = (files: Array<string>, rule: (d: Declaration, file: string) => 
 		),
 	);
 
-/** The one declaration of `.a { <css> }`. */
 const one = (css: string) => {
 	const [d] = parse("probe.css", `.a {\n\t${css};\n}`);
 	if (d === undefined) {
@@ -121,7 +110,6 @@ const one = (css: string) => {
 	return d;
 };
 
-/** The --target / --target-min pixel values set in `css`. */
 const targets = (css: string) =>
 	[...css.matchAll(/--target(?:-min)?\s*:\s*([\d.]+)px/g)].map(([, v = ""]) => Number(v));
 

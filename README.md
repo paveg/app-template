@@ -47,7 +47,7 @@ Then follow [Setup](#setup).
 - 🖼️ **Link previews**: per-page Open Graph tags and `/og/[slug]` images from Browser Run
 - 🔒 **Locked until launch**: OpenTofu puts Cloudflare Access in front; CI deploys green `main`
 - 🏎️ **Faster private CI**: one variable moves every job to [Blacksmith](https://blacksmith.sh)
-- 🤖 **Agent-ready**: AGENTS.md, and a Stop hook that runs the checks before an agent finishes
+- 🤖 **Agent-ready**: rules live in checks, not prose (a comment lint, an AGENTS.md size cap), and a Stop hook runs them before an agent finishes
 
 ## Setup
 

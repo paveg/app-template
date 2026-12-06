@@ -6,7 +6,6 @@ import plugin from "./app-rules";
 RuleTester.describe = describe;
 RuleTester.it = it;
 
-/** An absolute path in this repository, as oxlint passes filenames. */
 const repo = (file: string) => join(import.meta.dirname, "..", "..", file);
 
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "tsx" } } });
@@ -218,4 +217,52 @@ tester.run("L11 action-checks-method", rule("action-checks-method"), {
 		{ code: "export const action = h(async (c) => c.method);" },
 		{ code: "export const action = h(async (c) => c.req.path);\nconst m = res.method;" },
 	].map((c) => ({ ...c, filename: repo("pages/b.server.ts"), errors: [{ messageId: "method" }] })),
+});
+
+tester.run("L12 no-comments", rule("no-comments"), {
+	valid: [
+		"// oxlint-disable-next-line no-console -- CLI output\nf();",
+		"/* eslint-enable no-console */",
+		"// mutator-disable-next-line: both branches return []\nf();",
+		"// Stryker restore all",
+		"// @ts-expect-error the fixture is malformed on purpose\nf();",
+		"// prettier-ignore\nconst m = [1,0];",
+		"const a = /* @__PURE__ */ f();",
+		"import(/* @vite-ignore */ url);",
+		'/// <reference types="vite/client" />',
+		"// Eager plugins clear the build: https://viteplus.dev/guide/troubleshooting\nf();",
+		"/**\n * WCAG 1.4.11: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast\n */\nf();",
+	],
+	invalid: [
+		"// Shortens text for a preview.\nf();",
+		"/** The only button. */\nconst Button = () => null;",
+		"f(); // the text is trimmed",
+		"/*\n * Design values.\n */",
+		"// const old = f();",
+		"// see http://example.com\nf();",
+		"// https:// is a scheme\nf();",
+		"// TODO: remove after launch",
+	].map((code) => ({ code, errors: [{ messageId: "say" }] })),
+});
+
+tester.run("L12 no-comments: adjacent line comments are one comment", rule("no-comments"), {
+	valid: ["// Eager plugins clear the build:\n// https://viteplus.dev/guide/troubleshooting\nf();"],
+	invalid: [
+		{
+			code: "// https://viteplus.dev/guide/troubleshooting\n\n// unrelated narration\nf();",
+			errors: [{ messageId: "say" }],
+		},
+		{
+			code: "/* https://viteplus.dev/guide/troubleshooting */\n// narration\nf();",
+			errors: [{ messageId: "say" }],
+		},
+		{
+			code: "// oxlint-disable-next-line no-console -- why\n// narration\nf();",
+			errors: [{ messageId: "say" }],
+		},
+		{
+			code: "// narration\n// oxlint-disable-next-line no-console -- https://x.dev\nf();",
+			errors: [{ messageId: "say" }],
+		},
+	],
 });

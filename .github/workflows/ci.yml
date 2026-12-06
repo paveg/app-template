@@ -31,20 +31,15 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      # db/schema.ts or auth.ts changed without its migration: generate it and commit it.
       - name: Migrations match the schema
         run: |
           bunx void db generate
           git status --porcelain -- db/migrations
           test -z "$(git status --porcelain -- db/migrations)"
-      # Format, lint (with the project rules in tools/oxlint) and type check in one pass.
       - run: bun run check
-      # Unit, law and lint-rule tests; 100% coverage on src/lib and tools/budget.
       - run: bun run coverage
       - run: bun run build
       - run: bun run budget
-      # The built Worker in workerd: pages, API, auth redirect, OG image. Any Google client
-      # id works here because no request reaches Google.
       - name: Smoke test
         run: |
           printf 'BETTER_AUTH_SECRET=%s\nAUTH_GOOGLE_CLIENT_ID=smoke\nAUTH_GOOGLE_CLIENT_SECRET=smoke\n' "$(openssl rand -hex 32)" > .env
@@ -65,7 +60,6 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      # Breaks below 95% (mutator.config.ts).
       - run: bun run mutation
 
   infra:

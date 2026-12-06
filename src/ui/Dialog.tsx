@@ -9,7 +9,6 @@ export type DialogProps = {
 	children: ReactNode;
 };
 
-/** A modal dialog. Pair it with useDisclosure from @mantine/hooks for its state. */
 export const Dialog = ({ open, onOpenChange, title, children }: DialogProps) => (
 	<BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
 		<BaseDialog.Portal>

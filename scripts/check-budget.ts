@@ -1,13 +1,10 @@
-// Fails when the browser JS of the build is over budget (gzip). Run after `vp build`.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { array, boolean, object, optional, parse, record, string } from "valibot";
 import { jsCosts } from "../tools/budget/closure.ts";
 
-/** Every page loads this (React, the router, the client runtime). */
 const SHARED_KB = 100;
-/** What one page may add on top of the shared part. */
 const PAGE_KB = 60;
 
 const ManifestSchema = record(

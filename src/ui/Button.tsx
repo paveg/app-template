@@ -7,11 +7,9 @@ export type ButtonProps = {
 	variant?: "primary" | "secondary";
 	type?: "button" | "submit";
 	disabled?: boolean;
-	/** May return a promise; the button does not wait for it. */
 	onClick?: () => void | Promise<void>;
 };
 
-/** The only button. Pick a variant; callers never restyle it. */
 export const Button = ({
 	children,
 	variant = "primary",

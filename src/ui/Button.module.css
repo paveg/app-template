@@ -21,7 +21,6 @@
 	color: var(--color-text);
 }
 
-/* Hover only where a pointer hovers: on touch, :hover sticks after a tap. */
 @media (hover: hover) {
 	.button[data-variant="primary"]:hover {
 		background: var(--color-primary-strong);
