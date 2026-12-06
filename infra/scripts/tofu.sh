@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Runs tofu in infra/ with its secrets: from infra/.env.local when create-tokens.sh wrote it
-# (SECRETS=file), else from 1Password through infra/op.env.
-#   infra/scripts/tofu.sh init | plan | apply | output …
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

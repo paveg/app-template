@@ -4,7 +4,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 const root = join(import.meta.dirname, "..", "..");
 
-/** Modules in src/lib with nothing for a law to compare against a model, and why. */
 const NO_LAW = {
 	"og.ts": "a lookup table; tests/og.test.ts checks every entry",
 	"head.ts": "a fixed tag list; its one computed value is summarize(), which SL1 covers",

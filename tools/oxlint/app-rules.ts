@@ -1,27 +1,19 @@
-/**
- * Project rules oxlint has no built-in rule for. Each message names the fix.
- * Tests: tools/oxlint/app-rules.test.ts (RuleTester).
- */
 import { join, relative, sep } from "node:path";
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 
-/** The repository root: this file is tools/oxlint/app-rules.ts. */
 const ROOT = join(import.meta.dirname, "..", "..");
 
-/** The file's path from the repository root, with forward slashes. */
 const fromRoot = (filename: string): string => relative(ROOT, filename).split(sep).join("/");
 
 const isUiFile = (filename: string): boolean => fromRoot(filename).startsWith("src/ui/");
 
 type AnyNode = { type: string } | null | undefined;
 
-/** A string literal's value, or undefined for anything else (template literals included). */
 const stringValue = (node: AnyNode): string | undefined =>
 	node?.type === "Literal" && "value" in node && typeof node.value === "string"
 		? node.value
 		: undefined;
 
-/** The name of an identifier or a string-literal key, as in `a.useEffect` or `a["useEffect"]`. */
 const keyName = (node: AnyNode): string | undefined =>
 	node?.type === "Identifier" && "name" in node && typeof node.name === "string"
 		? node.name
@@ -94,7 +86,6 @@ const arrowComponents = defineRule({
 		return {
 			FunctionDeclaration: (node) => {
 				const name = node.id?.name;
-				// `export default function () {}` has no name: it is a component in a .tsx file.
 				if (name === undefined || isComponentName(name)) {
 					context.report({ node, messageId: "arrow", data: { name: name ?? "Page" } });
 				}
@@ -118,10 +109,6 @@ const EFFECT_HOOKS = new Set(["useEffect", "useLayoutEffect", "useInsertionEffec
 const isEffectHook = (name: string | undefined): name is string =>
 	name !== undefined && EFFECT_HOOKS.has(name);
 
-/**
- * Reports every way to reach an effect hook: a call by its name, an import (renamed or
- * not) or re-export, `React.useEffect` / `React["useEffect"]`, and `const { useEffect } = React`.
- */
 const noUseEffect = defineRule({
 	meta: {
 		type: "suggestion",
@@ -164,14 +151,8 @@ const noUseEffect = defineRule({
 	}),
 });
 
-/** A mutator (or Stryker) directive that turns mutants off. */
 const MUTATION_DISABLE = /^(?:mutator-disable|Stryker\s+disable)\b/;
 
-/**
- * Lint directives (`oxlint-disable…`, `eslint-disable…`) must say why: `-- <reason>`.
- * Mutation directives (`mutator-disable…`, `Stryker disable…`) are for equivalent mutants only
- * and must say why the mutant is equivalent: `: <reason>`.
- */
 const disableNeedsReason = defineRule({
 	meta: {
 		type: "problem",
@@ -196,7 +177,47 @@ const disableNeedsReason = defineRule({
 	}),
 });
 
-/** Styles live in CSS modules, where tests/theme-rules.test.ts checks them. */
+const DIRECTIVE =
+	/^(?:(?:oxlint|eslint)-(?:disable|enable)|mutator-(?:disable|enable)|Stryker\s+(?:disable|restore)|@ts-expect-error\b|prettier-ignore|oxfmt-ignore|[@#]__PURE__|@vite-ignore|\/\s*<reference\b)/;
+type Span = { start: { line: number; column: number }; end: { line: number; column: number } };
+const CITES_A_SOURCE = /https:\/\/\S/;
+
+const noComments = defineRule({
+	meta: {
+		type: "problem",
+		messages: {
+			say: "Delete this comment and say it in code: a name, a type, a test or a check. A comment stays only to cite the tool, vendor or standard that forces the code: put its https:// link in it.",
+		},
+	},
+	create: (context) => ({
+		Program: () => {
+			const blocks: Array<{ loc: Span; text: string; line: boolean }> = [];
+			for (const comment of context.sourceCode.getAllComments()) {
+				const last = blocks.at(-1);
+				const text = comment.value.replace(/^\*/, "").trim();
+				const line = comment.type === "Line";
+				if (
+					last?.line === true &&
+					line &&
+					!DIRECTIVE.test(text) &&
+					comment.loc.start.line === last.loc.end.line + 1 &&
+					!DIRECTIVE.test(last.text)
+				) {
+					last.loc = { start: last.loc.start, end: comment.loc.end };
+					last.text += ` ${text}`;
+				} else {
+					blocks.push({ loc: comment.loc, text, line });
+				}
+			}
+			for (const { loc, text } of blocks) {
+				if (!DIRECTIVE.test(text) && !CITES_A_SOURCE.test(text)) {
+					context.report({ loc, messageId: "say" });
+				}
+			}
+		},
+	}),
+});
+
 const noInlineStyle = defineRule({
 	meta: {
 		type: "problem",
@@ -215,7 +236,6 @@ const noInlineStyle = defineRule({
 
 const BODY_READERS = new Set(["json", "text", "formData", "parseBody", "arrayBuffer", "blob"]);
 
-/** Request bodies arrive through `defineHandler.withValidator` (valibot), never read raw. */
 const validatedBody = defineRule({
 	meta: {
 		type: "problem",
@@ -271,10 +291,6 @@ const pageDefaultExportOnly = defineRule({
 	},
 });
 
-/**
- * Void sends POST, PUT, PATCH and DELETE to a page's one `action`, so the action reads
- * `c.req.method` and turns away the methods it does not handle.
- */
 const actionChecksMethod = defineRule({
 	meta: {
 		type: "problem",
@@ -288,7 +304,6 @@ const actionChecksMethod = defineRule({
 		if (!file.startsWith("pages/") || !file.endsWith(".server.ts")) {
 			return {};
 		}
-		/** Reports the exported `action`, once the whole file shows it never reads the method. */
 		let reportAction: (() => void) | undefined;
 		let readsMethod = false;
 		return {
@@ -307,7 +322,6 @@ const actionChecksMethod = defineRule({
 				}
 			},
 			MemberExpression: (node) => {
-				// `c.req.method`, or `req.method` after destructuring `{ req }`.
 				const target = node.object;
 				const owner =
 					target.type === "MemberExpression" ? keyName(target.property) : keyName(target);
@@ -324,7 +338,6 @@ const actionChecksMethod = defineRule({
 
 const TEST_ID = /^[A-Z]+\d+[a-z]?\s/;
 
-/** `it("S1 …")`: each test name starts with its ID, so failures and requirements cross-reference. */
 const testIds = defineRule({
 	meta: {
 		type: "suggestion",
@@ -365,5 +378,6 @@ export default definePlugin({
 		"page-default-export-only": pageDefaultExportOnly,
 		"test-ids": testIds,
 		"action-checks-method": actionChecksMethod,
+		"no-comments": noComments,
 	},
 });

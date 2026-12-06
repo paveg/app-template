@@ -8,7 +8,6 @@ import type * as Ui from "../src/ui";
 const root = join(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 
-/** The parts src/ui/index.ts exports as values (components), in order. */
 const parts = (index: string): Array<string> =>
 	[...index.matchAll(/export\s*\{([^}]*)\}/g)].flatMap(([, names = ""]) =>
 		names
@@ -18,16 +17,16 @@ const parts = (index: string): Array<string> =>
 	);
 
 type PropsOf<F> = F extends (props: infer P) => ReactNode ? P : never;
-/** Parts whose props let a caller restyle them. Callers pick a variant instead. */
-type Restylable = {
+type PartTakingClassNameOrStyle = {
 	[K in keyof typeof Ui]: [Extract<keyof PropsOf<(typeof Ui)[K]>, "className" | "style">] extends [
 		never,
 	]
 		? never
 		: K;
 }[keyof typeof Ui];
-// A type error here names a part whose props take className or style: give it a variant prop.
-const restylable: [Restylable] extends [never] ? "none" : Restylable = "none";
+const noPartTakesClassNameOrStyle: [PartTakingClassNameOrStyle] extends [never]
+	? "none"
+	: PartTakingClassNameOrStyle = "none";
 
 describe("design-system parts", () => {
 	const index = read("src/ui/index.ts");
@@ -50,5 +49,6 @@ describe("design-system parts", () => {
 			"B",
 		]));
 
-	it("U4 gives no part a className or style prop", () => expect(restylable).toBe("none"));
+	it("U4 gives no part a className or style prop", () =>
+		expect(noPartTakesClassNameOrStyle).toBe("none"));
 });

@@ -3,8 +3,6 @@ import { html } from "void/html";
 import { OgImageResponse } from "void/image";
 import { ogPage } from "../../src/lib/og";
 
-// 1200 × 630 preview, rendered by Browser Run in production and local Chromium in dev.
-// Inline styles only: the renderer runs no JavaScript and sees no theme.css.
 export const GET = defineHandler((c) => {
 	const page = ogPage(c.req.param("slug"));
 	if (page === undefined) {

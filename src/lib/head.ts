@@ -3,18 +3,14 @@ import { summarize } from "./summarize";
 export type PageMeta = {
 	title: string;
 	description: string;
-	/** The absolute URL of the page (c.req.url in head()). */
 	url: string;
-	/** Image route of this page, e.g. "/og/home". Void makes it absolute per request. */
 	image: string;
 };
 
 export type MetaTag = { name: string; content: string } | { property: string; content: string };
 
-/** The longest description search results and link previews show without cutting it. */
 export const DESCRIPTION_MAX = 160;
 
-/** Open Graph and Twitter card tags for one page, to return from a page's head(). */
 export const pageMeta = (page: PageMeta): Array<MetaTag> => {
 	const description = summarize(page.description, DESCRIPTION_MAX);
 	return [

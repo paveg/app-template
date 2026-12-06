@@ -1,7 +1,8 @@
 # App Template
 
 Cloudflare Workers app on Void (React pages), D1 + Drizzle, valibot, Base UI. `bun run check` and
-`bun run test` hold the project rules (tools/oxlint, tests/); their messages name the fix.
+`bun run test` hold the project rules (tools/oxlint, tests/); their messages name the fix. A new
+rule becomes a check (add-a-check skill), not prose here or in a code comment.
 
 <!--injected-by-void-v1.13.1-->
 

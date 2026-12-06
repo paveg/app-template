@@ -1,4 +1,3 @@
-/** Title and subtitle of each page's preview image, by the slug in /og/[slug]. */
 export const OG_PAGES = {
 	home: { title: "Notes", subtitle: "App Template" },
 	login: { title: "Sign in", subtitle: "App Template" },

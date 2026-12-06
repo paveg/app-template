@@ -2,7 +2,6 @@ import { useDisclosure } from "@mantine/hooks";
 import { useState } from "react";
 import { Button, Card, Dialog, Stack, TextField } from "../../src/ui";
 
-/** Every part in src/ui, in each of its states. Add a section for each new part. */
 const GalleryPage = () => {
 	const [opened, { open, close }] = useDisclosure(false);
 	const [text, setText] = useState("");

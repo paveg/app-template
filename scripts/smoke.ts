@@ -1,6 +1,3 @@
-// Starts the production build in workerd (`vp preview`) and requests each path below.
-// Run after `vp build` and `void db seed`; .env must hold BETTER_AUTH_SECRET and the
-// Google client id/secret (any value works: no request reaches Google).
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -42,12 +39,10 @@ const answers = async (): Promise<boolean> => {
 	}
 };
 
-// A server left on the port would answer instead of this build's.
 if (await answers()) {
 	throw new Error(`Something already answers on ${base}: stop it and run the smoke test again`);
 }
 
-// Its own process group, so the cleanup below stops vp, vite and workerd together.
 const server = spawn("vp", ["preview", "--port", String(PORT), "--strictPort"], {
 	stdio: ["ignore", "inherit", "inherit"],
 	detached: true,
@@ -57,17 +52,14 @@ server.on("exit", () => {
 	exited = true;
 });
 
-/**
- * Sends `signal` to the whole group (vp, vite and workerd); false when no process of the group is
- * left. Signal 0 only checks. Bash's own kill: procps' kill (4.0.4) misses negative group ids.
- */
+// procps kill 4.0.4 misses negative group ids, so bash's builtin kill sends the signal:
+// https://sources.debian.org/src/procps/2%3A4.0.4-9/debian/patches/kill_negative_pids
 const signalGroup = (signal: "TERM" | "KILL" | "0"): boolean =>
 	server.pid !== undefined &&
 	spawnSync("bash", ["-c", 'kill -s "$1" -- "-$2"', "kill", signal, String(server.pid)], {
 		stdio: "ignore",
 	}).status === 0;
 
-/** Asks the group to stop, then kills it: vite can keep serving after SIGTERM. */
 const stop = async (): Promise<void> => {
 	const deadline = Date.now() + 3000;
 	let alive = signalGroup("TERM");
@@ -96,7 +88,6 @@ const check = async (e: Expectation): Promise<string | null> => {
 	const { path, status, method = "GET", contains, type, header } = e;
 	const init: RequestInit = { method, redirect: "manual", signal: AbortSignal.timeout(30_000) };
 	if (method !== "GET") {
-		// A valid note, so only the method can turn it away.
 		init.headers = { "content-type": "application/json" };
 		init.body = '{"text":"smoke"}';
 	}

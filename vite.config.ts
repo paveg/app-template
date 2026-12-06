@@ -7,7 +7,6 @@ export default defineConfig({
 	lint: {
 		extends: [cloudflare],
 		env: cloudflare.env,
-		// Type-aware rules plus TypeScript's own errors, so `vp check` is the whole static check.
 		options: { typeAware: true, typeCheck: true },
 		jsPlugins: ["./tools/oxlint/app-rules.ts"],
 		rules: {
@@ -21,12 +20,11 @@ export default defineConfig({
 			"app/page-default-export-only": "error",
 			"app/test-ids": "error",
 			"app/action-checks-method": "error",
-			// Functions and `type` only, no `interface`.
+			"app/no-comments": "error",
 			"typescript/consistent-type-definitions": ["error", "type"],
 		},
 		overrides: [
 			...(cloudflare.overrides ?? []),
-			// Command-line scripts report on stdout.
 			{ files: ["scripts/**"], rules: { "no-console": "off" } },
 		],
 		ignorePatterns: [
@@ -52,12 +50,10 @@ export default defineConfig({
 			thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
 		},
 	},
-	// Lazy: `vp check` / `vp fmt` read this config without the plugins. Loaded eagerly, the
-	// Cloudflare plugin clears .cloudflare/output (the build) every time the config is read.
+	// Eager plugins run on every `vp check` and `vp fmt`; the Cloudflare one clears the build:
+	// https://viteplus.dev/guide/troubleshooting
 	plugins: lazyPlugins(() => [
 		voidPlugin(),
-		// React (and its Compiler) only touches .tsx. The Compiler rewrites every module it sees,
-		// which moves mutator's coverage marks in plain .ts files ("not reached" mutants).
 		voidReact({ react: { compiler: true, include: /\.tsx$/ } }),
 	]),
 });
