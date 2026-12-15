@@ -30,13 +30,13 @@ const noClass = defineRule({
 	}),
 });
 
-const isBaseUi = (source: AnyNode) => stringValue(source)?.startsWith("@base-ui/") === true;
+const isKobalte = (source: AnyNode) => stringValue(source)?.startsWith("@kobalte/") === true;
 
-const baseUiOnlyInUi = defineRule({
+const kobalteOnlyInUi = defineRule({
 	meta: {
 		type: "problem",
 		messages: {
-			wrap: "Import Base UI only in src/ui/. Wrap the part there and import it from src/ui.",
+			wrap: "Import Kobalte only in src/ui/. Wrap the part there and import it from src/ui.",
 		},
 	},
 	create: (context) => {
@@ -45,22 +45,22 @@ const baseUiOnlyInUi = defineRule({
 		}
 		return {
 			ImportDeclaration: (node) => {
-				if (isBaseUi(node.source)) {
+				if (isKobalte(node.source)) {
 					context.report({ node, messageId: "wrap" });
 				}
 			},
 			ExportNamedDeclaration: (node) => {
-				if (isBaseUi(node.source)) {
+				if (isKobalte(node.source)) {
 					context.report({ node, messageId: "wrap" });
 				}
 			},
 			ExportAllDeclaration: (node) => {
-				if (isBaseUi(node.source)) {
+				if (isKobalte(node.source)) {
 					context.report({ node, messageId: "wrap" });
 				}
 			},
 			ImportExpression: (node) => {
-				if (isBaseUi(node.source)) {
+				if (isKobalte(node.source)) {
 					context.report({ node, messageId: "wrap" });
 				}
 			},
@@ -105,16 +105,46 @@ const arrowComponents = defineRule({
 	},
 });
 
-const EFFECT_HOOKS = new Set(["useEffect", "useLayoutEffect", "useInsertionEffect"]);
+const noDestructuredProps = defineRule({
+	meta: {
+		type: "problem",
+		messages: {
+			props:
+				"Read props as `props.{{name}}` instead of destructuring them: Solid tracks a prop where it is read, so a destructured value never updates.",
+		},
+	},
+	create: (context) => {
+		if (!context.filename.endsWith(".tsx")) {
+			return {};
+		}
+		return {
+			ArrowFunctionExpression: (node) => {
+				const parent = node.parent;
+				const name =
+					parent.type === "VariableDeclarator" && parent.id.type === "Identifier"
+						? parent.id.name
+						: undefined;
+				const [first] = node.params;
+				if (isComponentName(name) && first?.type === "ObjectPattern") {
+					const [property] = first.properties;
+					const prop = property?.type === "Property" ? (keyName(property.key) ?? "…") : "…";
+					context.report({ node: first, messageId: "props", data: { name: prop } });
+				}
+			},
+		};
+	},
+});
+
+const EFFECT_HOOKS = new Set(["createEffect", "createRenderEffect", "createTrackedEffect"]);
 const isEffectHook = (name: string | undefined): name is string =>
 	name !== undefined && EFFECT_HOOKS.has(name);
 
-const noUseEffect = defineRule({
+const noEffect = defineRule({
 	meta: {
 		type: "suggestion",
 		messages: {
 			effect:
-				"Avoid {{name}}: derive the value while rendering, act in the event handler, load data in the page loader, or use a @mantine/hooks hook. If none fits, disable this line with `-- <reason>`.",
+				"Avoid {{name}}: derive the value with createMemo, act in the event handler, load data with a router `query` (src/app/queries.ts), or set up the DOM in `onSettled`. If none fits, disable this line with `-- <reason>`.",
 		},
 	},
 	create: (context) => ({
@@ -268,12 +298,12 @@ const pageDefaultExportOnly = defineRule({
 	meta: {
 		type: "problem",
 		messages: {
-			only: "A page file exports only its default component. Move this to src/ or a .server.ts file.",
+			only: "A page file exports only its default component (src/app/router.ts loads it lazily). Move this to src/app/ or src/lib/.",
 		},
 	},
 	create: (context) => {
 		const file = fromRoot(context.filename);
-		if (!file.startsWith("pages/") || !file.endsWith(".tsx")) {
+		if (!file.startsWith("src/pages/") || !file.endsWith(".tsx")) {
 			return {};
 		}
 		return {
@@ -285,51 +315,6 @@ const pageDefaultExportOnly = defineRule({
 			ExportAllDeclaration: (node) => {
 				if (node.exportKind !== "type") {
 					context.report({ node, messageId: "only" });
-				}
-			},
-		};
-	},
-});
-
-const actionChecksMethod = defineRule({
-	meta: {
-		type: "problem",
-		messages: {
-			method:
-				"Void sends POST, PUT, PATCH and DELETE to `action`: read `c.req.method` and answer 405 to the methods this page does not handle (see pages/index.server.ts).",
-		},
-	},
-	create: (context) => {
-		const file = fromRoot(context.filename);
-		if (!file.startsWith("pages/") || !file.endsWith(".server.ts")) {
-			return {};
-		}
-		let reportAction: (() => void) | undefined;
-		let readsMethod = false;
-		return {
-			VariableDeclarator: (node) => {
-				if (
-					node.id.type === "Identifier" &&
-					node.id.name === "action" &&
-					node.parent.parent?.type === "ExportNamedDeclaration"
-				) {
-					reportAction = () => context.report({ node, messageId: "method" });
-				}
-			},
-			FunctionDeclaration: (node) => {
-				if (node.id?.name === "action" && node.parent.type === "ExportNamedDeclaration") {
-					reportAction = () => context.report({ node, messageId: "method" });
-				}
-			},
-			MemberExpression: (node) => {
-				const target = node.object;
-				const owner =
-					target.type === "MemberExpression" ? keyName(target.property) : keyName(target);
-				readsMethod ||= keyName(node.property) === "method" && owner === "req";
-			},
-			"Program:exit": () => {
-				if (!readsMethod) {
-					reportAction?.();
 				}
 			},
 		};
@@ -369,15 +354,15 @@ export default definePlugin({
 	meta: { name: "app" },
 	rules: {
 		"no-class": noClass,
-		"base-ui-only-in-ui": baseUiOnlyInUi,
+		"kobalte-only-in-ui": kobalteOnlyInUi,
 		"arrow-components": arrowComponents,
-		"no-use-effect": noUseEffect,
+		"no-destructured-props": noDestructuredProps,
+		"no-effect": noEffect,
 		"disable-needs-reason": disableNeedsReason,
 		"no-inline-style": noInlineStyle,
 		"validated-body": validatedBody,
 		"page-default-export-only": pageDefaultExportOnly,
 		"test-ids": testIds,
-		"action-checks-method": actionChecksMethod,
 		"no-comments": noComments,
 	},
 });

@@ -6,7 +6,7 @@ import { ogPage } from "../../src/lib/og";
 export const GET = defineHandler((c) => {
 	const page = ogPage(c.req.param("slug"));
 	if (page === undefined) {
-		return c.notFound();
+		return c.text("Not found", 404);
 	}
 	return new OgImageResponse(
 		html`<article

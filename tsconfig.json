@@ -13,12 +13,12 @@
 		"verbatimModuleSyntax": true,
 		"skipLibCheck": true,
 		"types": ["void/env", "vite/client", "node"],
-		"jsx": "react-jsx",
+		"jsx": "preserve",
+		"jsxImportSource": "@solidjs/web",
 		"noEmit": true
 	},
 	"include": [
 		"src",
-		"pages",
 		"routes",
 		"middleware",
 		"db",

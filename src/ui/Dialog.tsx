@@ -1,22 +1,22 @@
-import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import type { ReactNode } from "react";
+import { Dialog as KDialog } from "@kobalte/core/dialog";
+import type { JSX } from "@solidjs/web";
 import styles from "./Dialog.module.css";
 
 export type DialogProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	title: string;
-	children: ReactNode;
+	children: JSX.Element;
 };
 
-export const Dialog = ({ open, onOpenChange, title, children }: DialogProps) => (
-	<BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
-		<BaseDialog.Portal>
-			<BaseDialog.Backdrop className={styles.backdrop} />
-			<BaseDialog.Popup className={styles.popup}>
-				<BaseDialog.Title className={styles.title}>{title}</BaseDialog.Title>
-				{children}
-			</BaseDialog.Popup>
-		</BaseDialog.Portal>
-	</BaseDialog.Root>
+export const Dialog = (props: DialogProps) => (
+	<KDialog open={props.open} onOpenChange={(next) => props.onOpenChange(next)}>
+		<KDialog.Portal>
+			<KDialog.Overlay class={styles.backdrop} />
+			<KDialog.Content class={styles.popup}>
+				<KDialog.Title class={styles.title}>{props.title}</KDialog.Title>
+				{props.children}
+			</KDialog.Content>
+		</KDialog.Portal>
+	</KDialog>
 );

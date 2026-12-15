@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import type { ReactNode } from "react";
+import type { JSX } from "@solidjs/web";
 // oxlint-disable-next-line import/no-namespace -- types only: every part, so a new part is checked without editing this file
 import type * as Ui from "../src/ui";
 
@@ -16,21 +16,21 @@ const parts = (index: string): Array<string> =>
 			.filter((n) => n !== "" && !n.startsWith("type ")),
 	);
 
-type PropsOf<F> = F extends (props: infer P) => ReactNode ? P : never;
-type PartTakingClassNameOrStyle = {
-	[K in keyof typeof Ui]: [Extract<keyof PropsOf<(typeof Ui)[K]>, "className" | "style">] extends [
+type PropsOf<F> = F extends (props: infer P) => JSX.Element ? P : never;
+type PartTakingClassOrStyle = {
+	[K in keyof typeof Ui]: [Extract<keyof PropsOf<(typeof Ui)[K]>, "class" | "style">] extends [
 		never,
 	]
 		? never
 		: K;
 }[keyof typeof Ui];
-const noPartTakesClassNameOrStyle: [PartTakingClassNameOrStyle] extends [never]
+const noPartTakesClassOrStyle: [PartTakingClassOrStyle] extends [never]
 	? "none"
-	: PartTakingClassNameOrStyle = "none";
+	: PartTakingClassOrStyle = "none";
 
 describe("design-system parts", () => {
 	const index = read("src/ui/index.ts");
-	const gallery = read("pages/dev/gallery.dev.tsx");
+	const gallery = read("src/pages/dev/Gallery.tsx");
 
 	it("U1 exports every part file from src/ui/index.ts", () => {
 		const files = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".tsx"));
@@ -38,7 +38,7 @@ describe("design-system parts", () => {
 		expect(files.filter((f) => !index.includes(`"./${f.replace(/\.tsx$/, "")}"`))).toEqual([]);
 	});
 
-	it("U2 shows every part in the dev gallery (pages/dev/gallery.dev.tsx)", () => {
+	it("U2 shows every part in the dev gallery (src/pages/dev/Gallery.tsx)", () => {
 		expect(parts(index).length).toBeGreaterThan(0);
 		expect(parts(index).filter((name) => !new RegExp(`<${name}[\\s>/]`).test(gallery))).toEqual([]);
 	});
@@ -49,6 +49,5 @@ describe("design-system parts", () => {
 			"B",
 		]));
 
-	it("U4 gives no part a className or style prop", () =>
-		expect(noPartTakesClassNameOrStyle).toBe("none"));
+	it("U4 gives no part a class or style prop", () => expect(noPartTakesClassOrStyle).toBe("none"));
 });
