@@ -1,13 +1,15 @@
-import { useState } from "react";
-import { authClient } from "../src/auth/client";
-import { Button, Card, Stack } from "../src/ui";
+import { createSignal, Show } from "solid-js";
+import { setTitle } from "../app/title";
+import { authClient } from "../auth/client";
+import { Button, Card, Stack } from "../ui";
 
 const withGoogle = async () => {
 	await authClient.signIn.social({ provider: "google", callbackURL: "/account" });
 };
 
-const LoginPage = () => {
-	const [error, setError] = useState<string | undefined>();
+const Login = () => {
+	setTitle("Sign in");
+	const [error, setError] = createSignal<string>();
 
 	const withPasskey = async () => {
 		const result = await authClient.signIn.passkey();
@@ -27,7 +29,7 @@ const LoginPage = () => {
 					<Button variant="secondary" onClick={withPasskey}>
 						Sign in with a passkey
 					</Button>
-					{error === undefined ? null : <p role="alert">{error}</p>}
+					<Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
 					<p>New here? Sign in with Google first, then add a passkey on your account page.</p>
 				</Stack>
 			</Card>
@@ -35,4 +37,4 @@ const LoginPage = () => {
 	);
 };
 
-export default LoginPage;
+export default Login;

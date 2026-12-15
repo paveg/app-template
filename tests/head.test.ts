@@ -4,7 +4,6 @@ import { DESCRIPTION_MAX, pageMeta } from "../src/lib/head";
 const page = {
 	title: "Notes",
 	description: "All notes",
-	url: "https://example.com/",
 	image: "/og/home",
 };
 
@@ -15,7 +14,6 @@ describe("pageMeta", () => {
 	it("H1 sets the Open Graph tags from the page", () => {
 		const tags = pageMeta(page);
 		expect(content(tags, "og:title")).toBe("Notes");
-		expect(content(tags, "og:url")).toBe("https://example.com/");
 		expect(content(tags, "og:image")).toBe("/og/home");
 		expect(content(tags, "og:type")).toBe("website");
 		expect(content(tags, "og:image:width")).toBe("1200");

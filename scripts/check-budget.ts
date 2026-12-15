@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 import { array, boolean, object, optional, parse, record, string } from "valibot";
 import { jsCosts } from "../tools/budget/closure.ts";
 
-const SHARED_KB = 100;
+const SHARED_KB = 64;
 const PAGE_KB = 60;
 
 const ManifestSchema = record(

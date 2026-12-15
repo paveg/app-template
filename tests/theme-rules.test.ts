@@ -91,9 +91,9 @@ const RULES = {
 	surface: (d: Declaration) => SURFACE.test(d.property),
 };
 
-const styled = [...cssFiles("src"), ...cssFiles("pages")].filter(
-	(file) => relative("src/styles", file) !== "theme.css",
-);
+const pageCss = [...cssFiles(join("src", "app")), ...cssFiles(join("src", "pages"))];
+
+const styled = cssFiles("src").filter((file) => relative("src/styles", file) !== "theme.css");
 
 const breaking = (files: Array<string>, rule: (d: Declaration, file: string) => boolean) =>
 	files.flatMap((file) =>
@@ -122,12 +122,12 @@ describe("theme rules", () => {
 	it("T2 sets font sizes only from the type scale, never with the font shorthand", () =>
 		expect(breaking(styled, RULES.fontSize)).toEqual([]));
 
-	it("T3 leaves surfaces to src/ui: pages draw no background, border, shadow, radius or filter", () =>
-		expect(breaking(cssFiles("pages"), RULES.surface)).toEqual([]));
+	it("T3 leaves surfaces to src/ui: src/app and src/pages draw no background, border, shadow, radius or filter", () =>
+		expect(breaking(pageCss, RULES.surface)).toEqual([]));
 
 	it("T4 finds the stylesheets it checks", () => {
 		expect(styled).toContain(join("src", "ui", "Button.module.css"));
-		expect(cssFiles("pages")).toContain(join("pages", "layout.module.css"));
+		expect(pageCss).toContain(join("src", "app", "Layout.module.css"));
 		expect(declarations(join("src", "ui", "Button.module.css")).length).toBeGreaterThan(5);
 	});
 

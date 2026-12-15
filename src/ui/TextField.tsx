@@ -1,4 +1,5 @@
-import { Field } from "@base-ui/react/field";
+import { TextField as KTextField } from "@kobalte/core/text-field";
+import { Show } from "solid-js";
 import styles from "./TextField.module.css";
 
 export type TextFieldProps = {
@@ -12,32 +13,22 @@ export type TextFieldProps = {
 	maxLength?: number;
 };
 
-export const TextField = ({
-	label,
-	name,
-	value,
-	onChange,
-	description,
-	error,
-	required,
-	maxLength,
-}: TextFieldProps) => (
-	<Field.Root name={name} invalid={error !== undefined} className={styles.root}>
-		<Field.Label className={styles.label}>{label}</Field.Label>
-		<Field.Control
-			className={styles.control}
-			value={value}
-			required={required}
-			maxLength={maxLength}
-			onValueChange={(next) => onChange(next)}
-		/>
-		{description === undefined ? null : (
-			<Field.Description className={styles.hint}>{description}</Field.Description>
-		)}
-		{error === undefined ? null : (
-			<Field.Error match className={styles.error}>
-				{error}
-			</Field.Error>
-		)}
-	</Field.Root>
+export const TextField = (props: TextFieldProps) => (
+	<KTextField
+		name={props.name}
+		value={props.value}
+		onChange={(next) => props.onChange(next)}
+		required={props.required}
+		validationState={props.error === undefined ? "valid" : "invalid"}
+		class={styles.root}
+	>
+		<KTextField.Label class={styles.label}>{props.label}</KTextField.Label>
+		<KTextField.Input class={styles.control} maxlength={props.maxLength} />
+		<Show when={props.description}>
+			{(description) => (
+				<KTextField.Description class={styles.hint}>{description()}</KTextField.Description>
+			)}
+		</Show>
+		<KTextField.ErrorMessage class={styles.error}>{props.error}</KTextField.ErrorMessage>
+	</KTextField>
 );

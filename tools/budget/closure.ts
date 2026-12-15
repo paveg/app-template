@@ -10,12 +10,12 @@ export type Manifest = Readonly<Record<string, ManifestChunk>>;
 
 const closure =
 	(follow: (chunk: ManifestChunk) => ReadonlyArray<string>) =>
-	(manifest: Manifest, key: string): Set<string> => {
+	(manifest: Manifest, key: string, stop: ReadonlySet<string> = new Set()): Set<string> => {
 		const seen = new Set<string>();
 		const stack = [key];
 		while (stack.length > 0) {
 			const next = stack.pop();
-			if (next === undefined || seen.has(next)) {
+			if (next === undefined || seen.has(next) || stop.has(next)) {
 				continue;
 			}
 			seen.add(next);
@@ -48,7 +48,7 @@ export const jsCosts = (manifest: Manifest, size: (file: string) => number): JsC
 	const pages = [...new Set(entries.flatMap((k) => manifest[k]?.dynamicImports ?? []))].map(
 		(page) => ({
 			page,
-			bytes: sum([...fullClosure(manifest, page)].filter((k) => !shared.has(k))),
+			bytes: sum(fullClosure(manifest, page, shared)),
 		}),
 	);
 	return { shared: sum(shared), pages };

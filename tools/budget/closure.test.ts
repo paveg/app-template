@@ -6,25 +6,25 @@ const manifest: Manifest = {
 	entry: {
 		file: "entry.js",
 		isEntry: true,
-		imports: ["react"],
+		imports: ["runtime"],
 		dynamicImports: ["pages/a.tsx", "pages/b.tsx"],
 	},
-	react: { file: "react.js" },
+	runtime: { file: "runtime.js" },
 	"pages/a.tsx": {
 		file: "a.js",
 		isDynamicEntry: true,
-		imports: ["react", "ui", "style"],
+		imports: ["runtime", "ui", "style"],
 		dynamicImports: ["lazy"],
 	},
 	"pages/b.tsx": { file: "b.js", isDynamicEntry: true, imports: ["ui"] },
-	ui: { file: "ui.js", imports: ["react", "ui"] },
-	lazy: { file: "lazy.js", isDynamicEntry: true, imports: ["react", "heavy"] },
+	ui: { file: "ui.js", imports: ["runtime", "ui"] },
+	lazy: { file: "lazy.js", isDynamicEntry: true, imports: ["runtime", "heavy"] },
 	heavy: { file: "heavy.js" },
 	style: { file: "style.css" },
 };
 const sizes = new Map([
 	["entry.js", 10],
-	["react.js", 100],
+	["runtime.js", 100],
 	["a.js", 1],
 	["b.js", 2],
 	["ui.js", 30],
@@ -37,7 +37,7 @@ describe("staticClosure", () => {
 	it("B1 follows imports transitively, once each, cycles included, not import()", () =>
 		expect([...staticClosure(manifest, "pages/a.tsx")].toSorted()).toEqual([
 			"pages/a.tsx",
-			"react",
+			"runtime",
 			"style",
 			"ui",
 		]));
@@ -51,7 +51,7 @@ describe("fullClosure", () => {
 			"heavy",
 			"lazy",
 			"pages/a.tsx",
-			"react",
+			"runtime",
 			"style",
 			"ui",
 		]));
@@ -74,6 +74,24 @@ describe("jsCosts", () => {
 			pages: [],
 		});
 	});
+	it("B7 stops at shared chunks, so a page that imports the entry is not charged for its siblings", () =>
+		expect(
+			jsCosts(
+				{
+					"index.html": { file: "e.js", isEntry: true, dynamicImports: ["a", "b"] },
+					a: { file: "a.js", isDynamicEntry: true, imports: ["index.html", "auth"] },
+					b: { file: "b.js", isDynamicEntry: true, imports: ["index.html"] },
+					auth: { file: "auth.js" },
+				},
+				(f) => ({ "e.js": 50, "a.js": 1, "b.js": 2, "auth.js": 4 })[f] ?? 0,
+			),
+		).toEqual({
+			shared: 50,
+			pages: [
+				{ page: "a", bytes: 5 },
+				{ page: "b", bytes: 2 },
+			],
+		}));
 	it("B6 skips keys missing from the manifest and lists a page two entries load once", () =>
 		expect(
 			jsCosts(

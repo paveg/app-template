@@ -1,7 +1,8 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
-import { voidReact } from "@void/react/plugin";
+import solid from "@solidjs/vite-plugin";
 import { voidPlugin } from "void";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import { pageMeta } from "./src/lib/head";
 
 export default defineConfig({
 	lint: {
@@ -11,17 +12,22 @@ export default defineConfig({
 		jsPlugins: ["./tools/oxlint/app-rules.ts"],
 		rules: {
 			"app/no-class": "error",
-			"app/base-ui-only-in-ui": "error",
+			"app/kobalte-only-in-ui": "error",
 			"app/arrow-components": "error",
-			"app/no-use-effect": "error",
+			"app/no-destructured-props": "error",
+			"app/no-effect": "error",
 			"app/disable-needs-reason": "error",
 			"app/no-inline-style": "error",
 			"app/validated-body": "error",
 			"app/page-default-export-only": "error",
 			"app/test-ids": "error",
-			"app/action-checks-method": "error",
 			"app/no-comments": "error",
 			"typescript/consistent-type-definitions": ["error", "type"],
+			...Object.fromEntries(
+				Object.keys(cloudflare.rules ?? {})
+					.filter((name) => name.startsWith("react/"))
+					.map((name) => [name, "off"]),
+			),
 		},
 		overrides: [
 			...(cloudflare.overrides ?? []),
@@ -54,6 +60,15 @@ export default defineConfig({
 	// https://viteplus.dev/guide/troubleshooting
 	plugins: lazyPlugins(() => [
 		voidPlugin(),
-		voidReact({ react: { compiler: true, include: /\.tsx$/ } }),
+		solid(),
+		{
+			name: "app:page-meta",
+			transformIndexHtml: () =>
+				pageMeta({
+					title: "Notes",
+					description: "A starter page: notes stored in D1, added through a validated API route.",
+					image: "/og/home",
+				}).map((attrs) => ({ tag: "meta", attrs, injectTo: "head" as const })),
+		},
 	]),
 });

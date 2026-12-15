@@ -1,32 +1,47 @@
 import { spawn, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 
 type Expectation = {
 	path: string;
 	status: number;
-	method?: "GET" | "PUT";
+	method?: "GET" | "POST";
+	body?: string;
 	contains?: string;
 	type?: string;
 	header?: [name: string, value: string];
 };
 
 const PORT = 4173;
+const CSP: [string, string] = ["content-security-policy", "frame-ancestors 'none'"];
 const EXPECTATIONS: ReadonlyArray<Expectation> = [
+	{ path: "/", status: 200, contains: 'property="og:image"', header: CSP },
+	{ path: "/login", status: 200, contains: '<div id="app">', header: CSP },
+	{ path: "/account", status: 200, contains: '<div id="app">' },
+	{ path: "/api/health", status: 200, contains: '"ok":true', header: CSP },
+	{ path: "/api/me", status: 200, contains: '"user":null' },
+	{ path: "/api/notes", status: 200, type: "application/json" },
 	{
-		path: "/",
-		status: 200,
-		contains: 'property="og:image"',
-		header: ["content-security-policy", "frame-ancestors 'none'"],
+		path: "/api/notes",
+		method: "POST",
+		body: '{"text":" "}',
+		status: 400,
+		contains: '"path":"text"',
 	},
-	{ path: "/", method: "PUT", status: 405 },
-	{ path: "/login", status: 200, contains: "Continue with Google" },
-	{ path: "/account", status: 302 },
-	{ path: "/api/health", status: 200, contains: '"ok":true' },
-	{ path: "/dev/gallery", status: 404 },
-	{ path: "/no-such-page", status: 404 },
+	{ path: "/api/no-such-route", status: 404, type: "application/json" },
 	{ path: "/og/home", status: 200, type: "image/png" },
 	{ path: "/og/no-such-page", status: 404 },
 ];
+
+const manifest = readFileSync(
+	".cloudflare/output/v1/workers/default/assets/.vite/manifest.json",
+	"utf8",
+);
+if (manifest.includes("src/pages/dev/")) {
+	throw new Error(
+		"The build ships a dev-only page (src/pages/dev/): load it only under import.meta.env.DEV",
+	);
+}
 
 const base = `http://localhost:${PORT}`;
 
@@ -85,11 +100,11 @@ const waitForServer = async (deadline: number): Promise<void> => {
 };
 
 const check = async (e: Expectation): Promise<string | null> => {
-	const { path, status, method = "GET", contains, type, header } = e;
+	const { path, status, method = "GET", body: sent, contains, type, header } = e;
 	const init: RequestInit = { method, redirect: "manual", signal: AbortSignal.timeout(30_000) };
-	if (method !== "GET") {
+	if (sent !== undefined) {
 		init.headers = { "content-type": "application/json" };
-		init.body = '{"text":"smoke"}';
+		init.body = sent;
 	}
 	const response = await fetch(`${base}${path}`, init);
 	const body = await response.text();

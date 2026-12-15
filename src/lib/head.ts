@@ -3,7 +3,6 @@ import { summarize } from "./summarize";
 export type PageMeta = {
 	title: string;
 	description: string;
-	url: string;
 	image: string;
 };
 
@@ -18,7 +17,6 @@ export const pageMeta = (page: PageMeta): Array<MetaTag> => {
 		{ property: "og:type", content: "website" },
 		{ property: "og:title", content: page.title },
 		{ property: "og:description", content: description },
-		{ property: "og:url", content: page.url },
 		{ property: "og:image", content: page.image },
 		{ property: "og:image:width", content: "1200" },
 		{ property: "og:image:height", content: "630" },

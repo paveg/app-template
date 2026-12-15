@@ -1,63 +1,26 @@
-# Additional: TanStack Query and TanStack Router
+# Additional: prerendering, and what is left out
 
-The template stays thin: Void pages load data on the server (`loader`), change it with
-actions (`useForm`, `action()`), and route by file. Add these only when an app needs them.
+The app is a client-rendered SPA: the Worker serves `index.html` for every page path
+(`routing.fallbacks` in `void.config.ts`) and answers `routes/api`. Nothing is rendered on the
+server, so there is no hydration to keep in step.
 
-## TanStack Query: client-side cache over Void's typed fetch
+## A page crawlers must read
 
-Use it for screens that refetch, poll, paginate or share server data between components
-after the first render (dashboards, infinite lists). The page loader still renders the first
-view; Query takes over in the browser.
+`index.html` carries one set of Open Graph tags (from `src/lib/head.ts`, injected at build by
+the `app:page-meta` plugin in `vite.config.ts`). When a page needs its own title, description
+or preview image in search results or link cards, give it its own HTML file: add a second
+entry to `build.rollupOptions.input`, with its tags, and a `routing.rewrites` rule pointing the
+path at it. Keep its content in the HTML only if crawlers must read the body text too.
 
-```sh
-bun add @tanstack/react-query
-```
+## Data
 
-```tsx
-// src/query.tsx: one client per browser tab
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+Read data through a router `query` (`src/app/queries.ts`) and change it with typed `fetch`
+from `void/client`, then `revalidate(query.key)`. That covers caching, deduplication and
+back/forward reuse. TanStack Query for Solid supports Solid 2 only in its 6.0 beta (December
+2026); add it when that is stable and an app polls or paginates heavily.
 
-export const QueryProvider = ({ children }: { children: ReactNode }) => {
-	const [client] = useState(() => new QueryClient());
-	return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-};
-```
+## UI parts
 
-Wrap the root layout's children in `QueryProvider`, then call a typed API route with
-`fetch` from `void/client`. Seed the cache with the loader's data so the first render
-does not fetch again:
-
-```tsx
-import { useQuery } from "@tanstack/react-query";
-import { fetch } from "void/client";
-
-const useNotes = (initial: Note[]) =>
-	useQuery({
-		queryKey: ["notes"],
-		queryFn: () => fetch("/api/notes"), // typed from routes/api/notes.ts
-		initialData: initial,
-	});
-```
-
-Mutations stay valibot-validated on the server (`defineHandler.withValidator`); invalidate
-`["notes"]` in `onSuccess` instead of reloading the page.
-
-Cost: about 13 KB gzip on the pages that use it. `bun run budget` shows the change.
-
-## TanStack Router: typed client routing
-
-Prefer Void pages. Reach for TanStack Router only when most of the app is a client-side
-SPA (typed search params, nested client layouts, route-level code splitting without server
-rendering). Two ways:
-
-1. **SPA + Void API.** Keep `routes/` for the API, delete `pages/`, and mount a TanStack
-   Router app from `src/main.tsx` (Void's "SPA + API" app type). Call the API with typed
-   `fetch` from `void/client/react`. Void auth still works through the `auth` client.
-2. **TanStack Start.** Replace Void pages with TanStack Start and keep `voidPlugin()` for
-   D1, migrations and deploys (`node_modules/void/docs/integrations/frameworks/tanstack-start.md`).
-   Void-managed auth is not available there: wire Better Auth directly.
-
-Either way, keep the rules: arrow components, no useEffect, Base UI only in src/ui, and the
-JS budget (`scripts/check-budget.ts`) — raise it in the same pull request if the router needs
-more, with the reason.
+`src/ui` wraps [Kobalte](https://kobalte.dev) for parts with behaviour (focus, keyboard,
+dismissal) and uses plain elements for the rest (`Card`, `Stack`). Add a Kobalte part the same
+way: wrap it in `src/ui`, add it to `src/ui/index.ts` and the dev gallery.
