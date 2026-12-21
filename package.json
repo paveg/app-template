@@ -17,26 +17,26 @@
 		"postinstall": "void prepare"
 	},
 	"dependencies": {
-		"@better-auth/passkey": "1.7.29",
+		"@better-auth/passkey": "1.7.30",
 		"@kobalte/core": "2.1.1",
 		"@solidjs/router": "2.0.1",
 		"@solidjs/web": "2.0.5",
-		"hono": "^4.13.19",
+		"hono": "^5.0.2",
 		"solid-js": "2.0.5",
 		"valibot": "1.6.0"
 	},
 	"devDependencies": {
-		"@cloudflare/oxlint-config": "0.2.0",
-		"@mizchi/mutator": "0.5.7",
+		"@cloudflare/oxlint-config": "0.3.0",
+		"@mizchi/mutator": "0.5.8",
 		"@solidjs/vite-plugin": "3.0.1",
-		"@types/node": "^26.0.0",
+		"@types/node": "^26.6.12",
 		"@vitest/coverage-v8": "5.1.2",
 		"fast-check": "4.11.0",
-		"lefthook": "^2.0.0",
+		"lefthook": "^2.3.2",
 		"typescript": "^7.0.2",
 		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
-		"vite-plus": "1.9.0",
-		"void": "1.13.1"
+		"vite-plus": "1.10.0",
+		"void": "1.14.0"
 	},
 	"overrides": {
 		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
