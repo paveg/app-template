@@ -1,6 +1,6 @@
 ---
 name: add-a-check
-description: Use when a rule, convention or correction should hold in this repo, instead of writing it in AGENTS.md or a comment.
+description: Turns a rule into a type, lint rule, test or CI step that fails on a violation. Use when a rule, convention or correction should hold in this repo, instead of writing it in AGENTS.md or a comment.
 ---
 
 # Add a check
