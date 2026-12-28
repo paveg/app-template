@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/paveg/app-template/actions/workflows/ci.yml/badge.svg)](https://github.com/paveg/app-template/actions/workflows/ci.yml)
 [![Node 26](https://img.shields.io/badge/node-26-5fa04e?logo=nodedotjs&logoColor=white)](.node-version)
-[![Bun](https://img.shields.io/badge/bun-1.4-000000?logo=bun&logoColor=white)](https://bun.sh)
+[![Bun](https://img.shields.io/badge/bun-1.5-000000?logo=bun&logoColor=white)](https://bun.sh)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
