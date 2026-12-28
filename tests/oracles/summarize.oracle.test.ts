@@ -1,21 +1,19 @@
-import fc from "fast-check";
+import { array, constantFrom, integer, record, string, tuple } from "fast-check";
 import { describe } from "vite-plus/test";
 import { summarize } from "../../src/lib/summarize";
 import { oracle } from "./oracle";
 
 const LETTERS = ["a", "b", "あ", "😀", "👨‍👩‍👧", "🇯🇵", "e\u0301"];
 
-const text = fc
-	.array(
-		fc.tuple(
-			fc.string({ unit: fc.constantFrom(...LETTERS), minLength: 1, maxLength: 6 }),
-			fc.constantFrom(" ", "  ", "\n", "\t "),
-		),
-		{ maxLength: 12 },
-	)
-	.map((parts) => parts.map(([w, s]) => w + s).join(""));
+const text = array(
+	tuple(
+		string({ unit: constantFrom(...LETTERS), minLength: 1, maxLength: 6 }),
+		constantFrom(" ", "  ", "\n", "\t "),
+	),
+	{ maxLength: 12 },
+).map((parts) => parts.map(([w, s]) => w + s).join(""));
 
-const histories = fc.record({ text, max: fc.integer({ min: 0, max: 30 }) });
+const histories = record({ text, max: integer({ min: 0, max: 30 }) });
 
 const UNIT = new RegExp(
 	[...LETTERS].toSorted((a, b) => b.length - a.length).join("|") + "|.",
