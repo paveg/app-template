@@ -1,4 +1,5 @@
-import fc from "fast-check";
+import { array, constant, constantFrom, oneof, record, string } from "fast-check";
+import type { Arbitrary } from "fast-check";
 import { describe } from "vite-plus/test";
 import { fieldErrors } from "../../src/lib/field-errors";
 import { oracle } from "./oracle";
@@ -6,19 +7,19 @@ import { oracle } from "./oracle";
 type Issue = { path: string; message: string };
 type History = { kind: "failure"; slots: Array<Array<Issue>> } | { kind: "other"; body: unknown };
 
-const issue = fc.record({
-	path: fc.constantFrom("text", "title", "profile.name", ""),
-	message: fc.string({ maxLength: 8 }),
+const issue = record({
+	path: constantFrom("text", "title", "profile.name", ""),
+	message: string({ maxLength: 8 }),
 });
 
-const histories: fc.Arbitrary<History> = fc.oneof(
-	fc.record({
-		kind: fc.constant("failure" as const),
-		slots: fc.array(fc.array(issue, { maxLength: 4 }), { maxLength: 3 }),
+const histories: Arbitrary<History> = oneof(
+	record({
+		kind: constant("failure" as const),
+		slots: array(array(issue, { maxLength: 4 }), { maxLength: 3 }),
 	}),
-	fc.record({
-		kind: fc.constant("other" as const),
-		body: fc.constantFrom(
+	record({
+		kind: constant("other" as const),
+		body: constantFrom(
 			null,
 			undefined,
 			"Bad Request",
